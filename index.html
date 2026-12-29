@@ -74,11 +74,13 @@
 
     .tab-group {
       display: inline-flex;
+      flex-wrap: wrap;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 3px;
       box-shadow: var(--shadow);
+      gap: 2px;
     }
 
     .tab-btn {
@@ -130,10 +132,18 @@
       transition: border-color 0.15s ease;
     }
     .quick-card.is-out { border-left-color: var(--out); }
+    .quick-card.is-set { border-left-color: var(--primary); }
 
     .quick-grid {
       display: grid;
       grid-template-columns: 148px minmax(170px, 1fr) minmax(210px, 1.35fr) 132px;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .inv-quick-grid {
+      display: grid;
+      grid-template-columns: minmax(170px, 1.3fr) minmax(130px, 1fr) 100px 96px 140px;
       gap: 10px;
       margin-bottom: 12px;
     }
@@ -224,6 +234,7 @@
 
     input[type="date"],
     input[type="text"],
+    input[type="number"],
     select {
       font-family: inherit;
       font-size: 13.5px;
@@ -314,6 +325,7 @@
     .kpi-card.in::before { background: var(--in); }
     .kpi-card.out::before { background: var(--out); }
     .kpi-card.net::before { background: var(--primary); }
+    .kpi-card.warn::before { background: #d97706; }
 
     .kpi-title {
       font-size: 11.5px;
@@ -333,6 +345,7 @@
     .kpi-card.out .kpi-value { color: var(--out); }
     .kpi-card.net .kpi-value.pos { color: var(--in); }
     .kpi-card.net .kpi-value.neg { color: var(--out); }
+    .kpi-card.warn .kpi-value { color: #b45309; }
     .kpi-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
 
     .method-grid {
@@ -348,19 +361,34 @@
       padding: 10px 13px;
       box-shadow: var(--shadow);
     }
+    .method-card.clickable {
+      cursor: pointer;
+      transition: border-color 0.14s, background 0.14s, transform 0.12s;
+    }
+    .method-card.clickable:hover {
+      border-color: #93c5fd;
+      background: #f8fbff;
+    }
+    .method-card.clickable.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+    }
     .method-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
       margin-bottom: 4px;
+      gap: 6px;
     }
-    .method-name { font-size: 13px; font-weight: 700; }
+    .method-name { font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .method-count {
       font-size: 11px;
       color: var(--text-muted);
       background: var(--bg);
       padding: 2px 7px;
       border-radius: 999px;
+      white-space: nowrap;
     }
     .method-row {
       display: flex;
@@ -386,6 +414,12 @@
       gap: 10px;
       margin-bottom: 10px;
     }
+    .inv-filters-grid {
+      display: grid;
+      grid-template-columns: minmax(200px, 1.7fr) 150px 140px 115px 155px;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
     .quick-dates {
       display: flex;
       flex-wrap: wrap;
@@ -408,6 +442,7 @@
       cursor: pointer;
     }
     .pill-btn:hover { background: var(--primary-soft); color: var(--primary); border-color: #93c5fd; }
+    .pill-btn.active { background: var(--primary-soft); color: var(--primary); border-color: var(--primary); }
 
     .table-header {
       display: flex;
@@ -442,6 +477,7 @@
       white-space: nowrap;
     }
     th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    th.center, td.center { text-align: center; font-variant-numeric: tabular-nums; }
     th.actions, td.actions { text-align: right; white-space: nowrap; }
     td {
       padding: 10px 12px;
@@ -463,10 +499,53 @@
     }
     .badge-in { background: var(--in-soft); color: var(--in); border: 1px solid var(--in-border); }
     .badge-out { background: var(--out-soft); color: var(--out); border: 1px solid var(--out-border); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn-border); }
     .badge-method { background: #f1f5f9; color: #334155; border: 1px solid var(--border-strong); font-weight: 600; }
 
     .amount-in { font-weight: 700; color: var(--in); white-space: nowrap; }
     .amount-out { font-weight: 700; color: var(--out); white-space: nowrap; }
+
+    .qty-stepper {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .step-btn {
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .step-btn:hover:not(:disabled) { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+    .step-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .qty-pill {
+      min-width: 56px;
+      justify-content: center;
+      font-variant-numeric: tabular-nums;
+      font-size: 12.5px;
+    }
+
+    .existing-hint {
+      font-size: 12px;
+      color: var(--primary);
+      background: var(--primary-soft);
+      border: 1px solid #bfdbfe;
+      border-radius: 7px;
+      padding: 6px 10px;
+      margin-bottom: 10px;
+    }
 
     .empty-state {
       text-align: center;
@@ -561,6 +640,16 @@
     }
     .form-grid .span-2 { grid-column: span 2; }
 
+    .delta-quick-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border-strong);
+    }
+
     .toast-wrap {
       position: fixed;
       bottom: 18px;
@@ -577,7 +666,7 @@
       border-radius: 9px;
       font-size: 13px;
       box-shadow: var(--shadow-lg);
-      max-width: 340px;
+      max-width: 360px;
       animation: fadeUp 0.18s ease;
     }
     .toast.success { background: #065f46; }
@@ -591,19 +680,26 @@
 
     @media (max-width: 920px) {
       .quick-grid { grid-template-columns: 1fr 1fr; }
+      .inv-quick-grid { grid-template-columns: 1fr 1fr; }
       .filters-grid { grid-template-columns: 1fr 1fr; }
       .filters-grid .query-field { grid-column: span 2; }
+      .inv-filters-grid { grid-template-columns: 1fr 1fr; }
+      .inv-filters-grid .query-field { grid-column: span 2; }
       .method-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 600px) {
       .quick-grid { grid-template-columns: 1fr; }
+      .inv-quick-grid { grid-template-columns: 1fr; }
       .kpi-grid { grid-template-columns: 1fr; }
       .method-grid { grid-template-columns: 1fr; }
       .filters-grid { grid-template-columns: 1fr; }
       .filters-grid .query-field { grid-column: span 1; }
+      .inv-filters-grid { grid-template-columns: 1fr; }
+      .inv-filters-grid .query-field { grid-column: span 1; }
       .form-grid { grid-template-columns: 1fr; }
       .form-grid .span-2 { grid-column: span 1; }
       .kbd-hint { display: none; }
+      .tab-btn { padding: 7px 11px; font-size: 13px; }
     }
   </style>
 </head>
@@ -612,11 +708,12 @@
     <header class="topbar">
       <div>
         <h1 class="brand-title" id="appTitle">Registro Cassa</h1>
-        <span class="brand-sub">Inserimento rapido giornaliero e ricerca storico</span>
+        <span class="brand-sub">Cassa giornaliera, storico e giacenza magazzino capi</span>
       </div>
       <div class="tab-group" role="tablist">
         <button type="button" class="tab-btn active" id="tabDaily" role="tab" aria-selected="true">Giornaliero</button>
         <button type="button" class="tab-btn" id="tabHistory" role="tab" aria-selected="false">Storico</button>
+        <button type="button" class="tab-btn" id="tabInventory" role="tab" aria-selected="false">Magazzino Capi</button>
       </div>
     </header>
 
@@ -624,6 +721,9 @@
 
     <datalist id="dlNominativi"></datalist>
     <datalist id="dlOggetti"></datalist>
+    <datalist id="dlTipologie"></datalist>
+    <datalist id="dlColori"></datalist>
+    <datalist id="dlTaglie"></datalist>
 
     <!-- VISTA GIORNALIERA -->
     <section id="viewDaily">
@@ -791,12 +891,139 @@
       </div>
     </section>
 
+    <!-- VISTA MAGAZZINO CAPI (NUOVA) -->
+    <section id="viewInventory" class="hidden">
+      <div class="card quick-card" id="invQuickCard">
+        <form id="invQuickForm" autocomplete="off">
+          <div class="inv-quick-grid">
+            <div class="field">
+              <label for="mTipologia">Tipologia capo</label>
+              <input type="text" id="mTipologia" list="dlTipologie" placeholder="Es. Felpa, T-shirt, Pantalone" required>
+            </div>
+            <div class="field">
+              <label for="mColore">Colore</label>
+              <input type="text" id="mColore" list="dlColori" placeholder="Es. Nero, Bianco" required>
+            </div>
+            <div class="field">
+              <label for="mTaglia">Taglia</label>
+              <input type="text" id="mTaglia" list="dlTaglie" placeholder="Es. M, L, XL" required>
+            </div>
+            <div class="field">
+              <label for="mPezzi">Pezzi</label>
+              <input type="number" id="mPezzi" min="1" step="1" value="1" inputmode="numeric" required>
+            </div>
+            <div class="field">
+              <label for="mValore">Valore unit. (&euro;) <span class="txt-muted" style="font-weight:400;">opz.</span></label>
+              <input type="text" id="mValore" inputmode="decimal" placeholder="Es. 15,00">
+            </div>
+          </div>
+
+          <div id="invExistingHint" class="existing-hint hidden"></div>
+
+          <div class="quick-controls">
+            <div class="control-cluster">
+              <div class="seg-group" aria-label="Operazione giacenza">
+                <span class="seg-label">Operazione:</span>
+                <button type="button" class="chip-btn tipo-in active" id="mModeAdd">Carico (+)</button>
+                <button type="button" class="chip-btn tipo-out" id="mModeRemove">Scarico (&minus;)</button>
+                <button type="button" class="chip-btn" id="mModeSet">Imposta (=)</button>
+              </div>
+            </div>
+
+            <div class="submit-cluster">
+              <span class="kbd-hint">Se la variante esiste già aggiorna la giacenza</span>
+              <button type="submit" class="btn btn-in" id="btnInvSave">+ Aggiungi / Carica</button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card net">
+          <div class="kpi-title">Pezzi in magazzino</div>
+          <div class="kpi-value" id="invTotalPieces">0</div>
+          <div class="kpi-meta" id="invPiecesMeta">0 varianti registrate</div>
+        </div>
+        <div class="kpi-card in">
+          <div class="kpi-title">Valore a magazzino</div>
+          <div class="kpi-value" id="invTotalValue">&euro; 0,00</div>
+          <div class="kpi-meta" id="invValueMeta">Inserisci il valore unitario per calcolarlo</div>
+        </div>
+        <div class="kpi-card warn" id="invAlertCard">
+          <div class="kpi-title">Attenzione scorte</div>
+          <div class="kpi-value" id="invAlertCount">0</div>
+          <div class="kpi-meta" id="invAlertMeta">0 esauriti &middot; 0 scorta bassa</div>
+        </div>
+      </div>
+
+      <div class="method-grid" id="invTypeGrid"></div>
+
+      <div class="card">
+        <div class="inv-filters-grid">
+          <div class="field query-field">
+            <label for="mfQuery">Cerca (tipologia, colore, taglia)</label>
+            <input type="text" id="mfQuery" placeholder="Es. felpa, nero, XL...">
+          </div>
+          <div class="field">
+            <label for="mfTipologia">Tipologia</label>
+            <select id="mfTipologia">
+              <option value="">Tutte</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="mfColore">Colore</label>
+            <select id="mfColore">
+              <option value="">Tutti</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="mfTaglia">Taglia</label>
+            <select id="mfTaglia">
+              <option value="">Tutte</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="mfStato">Stato giacenza</label>
+            <select id="mfStato">
+              <option value="">Tutti</option>
+              <option value="available">Disponibili (&gt; 0)</option>
+              <option value="low">Scorta bassa (1–2 pz)</option>
+              <option value="out">Esauriti (0 pz)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="quick-dates">
+          <div class="quick-pills">
+            <span class="txt-muted" style="font-size:12px;">Vista rapida:</span>
+            <button type="button" class="pill-btn" data-inv-status="">Tutti</button>
+            <button type="button" class="pill-btn" data-inv-status="available">Disponibili</button>
+            <button type="button" class="pill-btn" data-inv-status="low">Scorta bassa</button>
+            <button type="button" class="pill-btn" data-inv-status="out">Esauriti</button>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm" id="btnResetInvFilters">Reimposta</button>
+            <button type="button" class="btn btn-sm" id="btnRefreshInv">Aggiorna</button>
+            <button type="button" class="btn btn-sm" id="btnExportInv" disabled>Esporta CSV</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="table-header">
+          <h2 class="table-title">Giacenze magazzino capi</h2>
+          <span class="txt-muted" id="invTableBadge">0 varianti</span>
+        </div>
+        <div id="invTableContainer"></div>
+      </div>
+    </section>
+
     <div class="admin-note">
-      Fogli <strong>Movimenti</strong> e <strong>Riepilogo_Mensile</strong> si aggiornano in tempo reale su Google Sheets.
+      Fogli <strong>Movimenti</strong>, <strong>Riepilogo_Mensile</strong> e <strong>Magazzino_Capi</strong> si aggiornano in tempo reale su Google Sheets.
     </div>
   </div>
 
-  <!-- MODAL MODIFICA -->
+  <!-- MODAL MODIFICA MOVIMENTO -->
   <div class="modal-backdrop" id="editModal" aria-hidden="true">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editTitle">
       <div class="modal-head">
@@ -840,7 +1067,56 @@
     </div>
   </div>
 
-  <!-- MODAL CONFERMA ELIMINAZIONE -->
+  <!-- MODAL MODIFICA CAPO MAGAZZINO -->
+  <div class="modal-backdrop" id="invEditModal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="invEditTitle">
+      <div class="modal-head">
+        <h2 id="invEditTitle">Modifica giacenza capo</h2>
+        <button type="button" class="btn btn-icon" id="btnCloseInvEdit" aria-label="Chiudi">&times;</button>
+      </div>
+      <form id="invEditForm" autocomplete="off">
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="field span-2">
+              <label for="ieTipologia">Tipologia capo</label>
+              <input type="text" id="ieTipologia" list="dlTipologie" required>
+            </div>
+            <div class="field">
+              <label for="ieColore">Colore</label>
+              <input type="text" id="ieColore" list="dlColori" required>
+            </div>
+            <div class="field">
+              <label for="ieTaglia">Taglia</label>
+              <input type="text" id="ieTaglia" list="dlTaglie" required>
+            </div>
+            <div class="field">
+              <label for="iePezzi">Nuova giacenza (pezzi)</label>
+              <input type="number" id="iePezzi" min="0" step="1" inputmode="numeric" required>
+            </div>
+            <div class="field">
+              <label for="ieValore">Valore unitario (&euro;) opz.</label>
+              <input type="text" id="ieValore" inputmode="decimal" placeholder="Es. 15,00">
+            </div>
+          </div>
+          <div class="delta-quick-bar">
+            <span class="txt-muted" style="font-size:12px;">Aggiusta pezzi:</span>
+            <button type="button" class="pill-btn" data-ie-delta="-5">&minus;5</button>
+            <button type="button" class="pill-btn" data-ie-delta="-1">&minus;1</button>
+            <button type="button" class="pill-btn" data-ie-delta="1">+1</button>
+            <button type="button" class="pill-btn" data-ie-delta="5">+5</button>
+            <button type="button" class="pill-btn" data-ie-delta="10">+10</button>
+            <span class="txt-muted" id="iePreviewVal" style="margin-left:auto; font-size:12px; font-weight:600;"></span>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn" id="btnCancelInvEdit">Annulla</button>
+          <button type="submit" class="btn btn-primary" id="btnSaveInvEdit">Salva giacenza</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL CONFERMA ELIMINAZIONE (CONDIVISO) -->
   <div class="modal-backdrop" id="deleteModal" aria-hidden="true">
     <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="deleteTitle">
       <div class="modal-head">
@@ -848,7 +1124,7 @@
         <button type="button" class="btn btn-icon" id="btnCloseDelete" aria-label="Chiudi">&times;</button>
       </div>
       <div class="modal-body">
-        <p style="margin-top:0;">Vuoi eliminare definitivamente questo movimento?</p>
+        <p id="deletePromptText" style="margin-top:0;">Vuoi eliminare definitivamente questo movimento?</p>
         <div id="deleteDetails" style="background:var(--surface-alt); border:1px solid var(--border); border-radius:8px; padding:10px 12px; font-size:13px;"></div>
       </div>
       <div class="modal-foot">
@@ -868,7 +1144,9 @@
         config: {
           nomeAttivita: 'La Mia Palestra',
           metodi: ['Contanti', 'Carta', 'Bonifico', 'Fattura'],
-          tipi: ['Entrata', 'Uscita']
+          tipi: ['Entrata', 'Uscita'],
+          lowStockThreshold: 2,
+          defaultTaglie: ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Unica']
         },
         today: '',
         currentDate: '',
@@ -878,10 +1156,30 @@
         editTipo: 'Entrata',
         editingItem: null,
         deletingItem: null,
+        deletingKind: 'movement', // 'movement' | 'inventory'
         dailyItems: [],
         historyItems: [],
         historySearched: false,
-        suggestions: { nominativi: [], oggetti: [] }
+        suggestions: { nominativi: [], oggetti: [] },
+
+        // Stato Magazzino Capi
+        invMode: 'add', // 'add' | 'remove' | 'set'
+        invItems: [],
+        invFiltered: [],
+        invSummary: {
+          varianti: 0,
+          tipologieCount: 0,
+          totalPieces: 0,
+          totalValue: 0,
+          outOfStock: 0,
+          lowStock: 0,
+          pricedVariants: 0,
+          lowStockThreshold: 2,
+          byType: []
+        },
+        invSuggestions: { tipologie: [], colori: [], taglie: ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Unica'] },
+        editingInvItem: null,
+        invBusyRow: null
       };
 
       const el = (id) => document.getElementById(id);
@@ -912,6 +1210,13 @@
         return parts[2] + '/' + parts[1] + '/' + parts[0];
       }
 
+      function formatDateTimeIt(str) {
+        if (!str) return '—';
+        const m = String(str).match(/^(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{2}:\d{2}))?/);
+        if (!m) return str;
+        return m[3] + '/' + m[2] + '/' + m[1] + (m[4] ? ' ' + m[4] : '');
+      }
+
       function toIso(dt) {
         return dt.getFullYear() + '-' +
           String(dt.getMonth() + 1).padStart(2, '0') + '-' +
@@ -923,6 +1228,21 @@
         const dt = new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0);
         dt.setDate(dt.getDate() + days);
         return toIso(dt);
+      }
+
+      function parseDecimalClient(raw) {
+        let s = String(raw == null ? '' : raw).trim().replace(/[€\s]/g, '');
+        if (!s) return NaN;
+        if (s.indexOf(',') !== -1 && s.indexOf('.') !== -1) {
+          if (s.lastIndexOf(',') > s.lastIndexOf('.')) {
+            s = s.replace(/\./g, '').replace(',', '.');
+          } else {
+            s = s.replace(/,/g, '');
+          }
+        } else if (s.indexOf(',') !== -1) {
+          s = s.replace(',', '.');
+        }
+        return parseFloat(s);
       }
 
       function setLoading(on) {
@@ -938,11 +1258,12 @@
           div.style.opacity = '0';
           div.style.transition = 'opacity 0.22s';
           setTimeout(() => div.remove(), 240);
-        }, 2800);
+        }, 3000);
       }
 
       function handleServerError(err) {
         setLoading(false);
+        state.invBusyRow = null;
         toast((err && err.message) ? err.message : String(err || 'Errore imprevisto.'), 'error');
       }
 
@@ -957,6 +1278,20 @@
         };
       }
 
+      function invSnapshotOf(item) {
+        return {
+          tipologia: item.tipologia,
+          colore: item.colore,
+          taglia: item.taglia,
+          pezzi: item.pezzi,
+          valoreUnitario: item.valoreUnitario
+        };
+      }
+
+      function skuKey(t, c, s) {
+        return [t, c, s].map((x) => String(x || '').trim().toLowerCase()).join('||');
+      }
+
       /* ---------------- INIT ---------------- */
       function init() {
         bindEvents();
@@ -964,7 +1299,7 @@
         google.script.run
           .withSuccessHandler(function (payload) {
             setLoading(false);
-            state.config = payload.config || state.config;
+            state.config = Object.assign({}, state.config, payload.config || {});
             state.today = payload.today;
             state.currentDate = payload.today;
             state.quickModalita = state.config.metodi[0] || 'Contanti';
@@ -974,9 +1309,20 @@
             el('qData').value = state.currentDate;
             el('dailyDateInput').value = state.currentDate;
 
+            const lowThresh = state.config.lowStockThreshold || 2;
+            const lowOpt = el('mfStato').querySelector('option[value="low"]');
+            if (lowOpt) lowOpt.textContent = 'Scorta bassa (1–' + lowThresh + ' pz)';
+
             renderMethodControls();
             renderSuggestions();
             renderDaily(payload.daily);
+
+            if (payload.inventory) {
+              applyInventoryPayload(payload.inventory);
+            } else {
+              loadInventory();
+            }
+
             el('qNominativo').focus();
           })
           .withFailureHandler(handleServerError)
@@ -1018,12 +1364,10 @@
       }
 
       function renderSuggestions() {
-        const dlN = el('dlNominativi');
-        dlN.innerHTML = state.suggestions.nominativi
+        el('dlNominativi').innerHTML = state.suggestions.nominativi
           .map((v) => '<option value="' + escapeHtml(v) + '"></option>')
           .join('');
-        const dlO = el('dlOggetti');
-        dlO.innerHTML = state.suggestions.oggetti
+        el('dlOggetti').innerHTML = state.suggestions.oggetti
           .map((v) => '<option value="' + escapeHtml(v) + '"></option>')
           .join('');
       }
@@ -1060,15 +1404,22 @@
       function switchTab(tab) {
         state.currentTab = tab;
         const isDaily = tab === 'daily';
+        const isHistory = tab === 'history';
+        const isInv = tab === 'inventory';
+
         el('tabDaily').classList.toggle('active', isDaily);
         el('tabDaily').setAttribute('aria-selected', String(isDaily));
-        el('tabHistory').classList.toggle('active', !isDaily);
-        el('tabHistory').setAttribute('aria-selected', String(!isDaily));
+        el('tabHistory').classList.toggle('active', isHistory);
+        el('tabHistory').setAttribute('aria-selected', String(isHistory));
+        el('tabInventory').classList.toggle('active', isInv);
+        el('tabInventory').setAttribute('aria-selected', String(isInv));
+
         el('viewDaily').classList.toggle('hidden', !isDaily);
-        el('viewHistory').classList.toggle('hidden', isDaily);
+        el('viewHistory').classList.toggle('hidden', !isHistory);
+        el('viewInventory').classList.toggle('hidden', !isInv);
       }
 
-      /* ---------------- DAILY VIEW ---------------- */
+      /* ---------------- DAILY VIEW (INVARIATA) ---------------- */
       function loadDaily(dateStr) {
         state.currentDate = dateStr;
         el('dailyDateInput').value = dateStr;
@@ -1131,7 +1482,7 @@
         bindRowActions(container, 'daily');
       }
 
-      /* ---------------- QUICK SUBMIT ---------------- */
+      /* ---------------- QUICK SUBMIT CASSA ---------------- */
       function submitQuickForm(e) {
         e.preventDefault();
         const payload = {
@@ -1172,7 +1523,7 @@
           .addMovement(payload);
       }
 
-      /* ---------------- HISTORY VIEW ---------------- */
+      /* ---------------- HISTORY VIEW (INVARIATA) ---------------- */
       function runHistorySearch(e) {
         if (e) e.preventDefault();
         const filters = {
@@ -1273,7 +1624,7 @@
         runHistorySearch();
       }
 
-      /* ---------------- SHARED TABLE ---------------- */
+      /* ---------------- SHARED TABLE CASSA ---------------- */
       function buildTableHtml(items, showDate) {
         const rows = items.map((m, idx) => {
           const isIn = m.tipo === 'Entrata';
@@ -1323,12 +1674,395 @@
             const item = list[idx];
             if (!item) return;
             if (btn.getAttribute('data-action') === 'edit') openEditModal(item);
-            if (btn.getAttribute('data-action') === 'delete') openDeleteModal(item);
+            if (btn.getAttribute('data-action') === 'delete') openDeleteModal(item, 'movement');
           });
         });
       }
 
-      /* ---------------- EDIT MODAL ---------------- */
+      /* ---------------- MAGAZZINO CAPI (NUOVO) ---------------- */
+      function setInvMode(mode) {
+        state.invMode = mode;
+        el('mModeAdd').classList.toggle('active', mode === 'add');
+        el('mModeRemove').classList.toggle('active', mode === 'remove');
+        el('mModeSet').classList.toggle('active', mode === 'set');
+
+        const card = el('invQuickCard');
+        card.classList.toggle('is-out', mode === 'remove');
+        card.classList.toggle('is-set', mode === 'set');
+
+        const pezziInput = el('mPezzi');
+        pezziInput.min = mode === 'set' ? '0' : '1';
+        if (mode !== 'set' && (parseInt(pezziInput.value, 10) || 0) < 1) {
+          pezziInput.value = '1';
+        }
+
+        const btn = el('btnInvSave');
+        if (mode === 'add') {
+          btn.className = 'btn btn-in';
+          btn.textContent = '+ Aggiungi / Carica';
+        } else if (mode === 'remove') {
+          btn.className = 'btn btn-out';
+          btn.textContent = '− Scarica pezzi';
+        } else {
+          btn.className = 'btn btn-primary';
+          btn.textContent = '= Imposta giacenza';
+        }
+        updateInvExistingHint();
+      }
+
+      function updateInvExistingHint() {
+        const hint = el('invExistingHint');
+        const t = el('mTipologia').value.trim();
+        const c = el('mColore').value.trim();
+        const s = el('mTaglia').value.trim();
+        if (!t || !c || !s) {
+          hint.classList.add('hidden');
+          return;
+        }
+        const key = skuKey(t, c, s);
+        const match = state.invItems.find((item) => skuKey(item.tipologia, item.colore, item.taglia) === key);
+        if (match) {
+          const valInfo = match.valoreUnitario > 0
+            ? ' &middot; valore unit. attuale ' + fmtMoney(match.valoreUnitario)
+            : '';
+          hint.innerHTML =
+            'Variante già presente: <strong>' + escapeHtml(match.tipologia) + ' ' + escapeHtml(match.colore) +
+            ' (' + escapeHtml(match.taglia) + ')</strong> — giacenza attuale <strong>' + match.pezzi + ' pz</strong>' + valInfo + '.';
+          hint.classList.remove('hidden');
+        } else {
+          if (state.invMode === 'remove') {
+            hint.innerHTML = 'Variante non ancora presente in magazzino: impossibile effettuare uno scarico.';
+            hint.classList.remove('hidden');
+          } else {
+            hint.classList.add('hidden');
+          }
+        }
+      }
+
+      function loadInventory() {
+        setLoading(true);
+        google.script.run
+          .withSuccessHandler(function (data) {
+            setLoading(false);
+            applyInventoryPayload(data);
+          })
+          .withFailureHandler(handleServerError)
+          .getInventory();
+      }
+
+      function applyInventoryPayload(data) {
+        if (!data) return;
+        state.invItems = data.items || [];
+        state.invSummary = data.summary || state.invSummary;
+        state.invSuggestions = data.suggestions || state.invSuggestions;
+        state.invBusyRow = null;
+
+        renderInventorySuggestionsAndFilters();
+        renderInventoryTypeGrid();
+        applyInvFiltersAndRender();
+        updateInvExistingHint();
+      }
+
+      function renderInventorySuggestionsAndFilters() {
+        const s = state.invSuggestions;
+        el('dlTipologie').innerHTML = (s.tipologie || []).map((v) => '<option value="' + escapeHtml(v) + '"></option>').join('');
+        el('dlColori').innerHTML = (s.colori || []).map((v) => '<option value="' + escapeHtml(v) + '"></option>').join('');
+        el('dlTaglie').innerHTML = (s.taglie || []).map((v) => '<option value="' + escapeHtml(v) + '"></option>').join('');
+
+        refillSelectKeepValue(el('mfTipologia'), s.tipologie || [], 'Tutte');
+        refillSelectKeepValue(el('mfColore'), s.colori || [], 'Tutti');
+        refillSelectKeepValue(el('mfTaglia'), getActiveSizes(), 'Tutte');
+      }
+
+      function getActiveSizes() {
+        const map = {};
+        state.invItems.forEach((item) => {
+          if (item.taglia) map[item.taglia.toLowerCase()] = item.taglia;
+        });
+        const list = Object.keys(map).map((k) => map[k]);
+        const order = {
+          xxxs: 1, xxs: 2, xs: 3, s: 4, m: 5, l: 6,
+          xl: 7, xxl: 8, '2xl': 8, xxxl: 9, '3xl': 9,
+          '4xl': 10, '5xl': 11, unica: 99, 'one size': 99, tu: 99
+        };
+        list.sort((a, b) => {
+          const oa = order[a.toLowerCase()] || 50;
+          const ob = order[b.toLowerCase()] || 50;
+          if (oa !== ob) return oa - ob;
+          return a.localeCompare(b, 'it', { sensitivity: 'base' });
+        });
+        return list;
+      }
+
+      function refillSelectKeepValue(selectEl, values, allLabel) {
+        const prev = selectEl.value;
+        selectEl.innerHTML = '<option value="">' + escapeHtml(allLabel) + '</option>';
+        values.forEach((v) => {
+          const opt = document.createElement('option');
+          opt.value = v;
+          opt.textContent = v;
+          selectEl.appendChild(opt);
+        });
+        if (prev && values.indexOf(prev) !== -1) {
+          selectEl.value = prev;
+        } else {
+          selectEl.value = '';
+        }
+      }
+
+      function renderInventoryTypeGrid() {
+        const grid = el('invTypeGrid');
+        const list = state.invSummary.byType || [];
+        if (!list.length) {
+          grid.innerHTML = '';
+          return;
+        }
+        const selectedType = el('mfTipologia').value;
+        grid.innerHTML = list.map((t) => {
+          const active = selectedType === t.tipologia ? ' active' : '';
+          const valText = t.valoreTotale > 0 ? fmtMoney(t.valoreTotale) : '—';
+          return (
+            '<div class="method-card clickable' + active + '" data-type-card="' + escapeHtml(t.tipologia) + '" title="Clicca per filtrare per ' + escapeHtml(t.tipologia) + '">' +
+              '<div class="method-head">' +
+                '<span class="method-name">' + escapeHtml(t.tipologia) + '</span>' +
+                '<span class="method-count">' + t.varianti + (t.varianti === 1 ? ' var.' : ' var.') + '</span>' +
+              '</div>' +
+              '<div class="method-row"><span class="txt-muted">Pezzi</span><strong>' + t.pezzi + ' pz</strong></div>' +
+              '<div class="method-row"><span class="txt-muted">Esaurite</span><span class="' + (t.esauriti > 0 ? 'txt-out' : 'txt-muted') + '">' + t.esauriti + '</span></div>' +
+              '<div class="method-row saldo"><span>Valore</span><span class="' + (t.valoreTotale > 0 ? 'txt-in' : 'txt-muted') + '">' + valText + '</span></div>' +
+            '</div>'
+          );
+        }).join('');
+
+        grid.querySelectorAll('[data-type-card]').forEach((card) => {
+          card.addEventListener('click', () => {
+            const typeName = card.getAttribute('data-type-card');
+            el('mfTipologia').value = (el('mfTipologia').value === typeName) ? '' : typeName;
+            applyInvFiltersAndRender();
+          });
+        });
+      }
+
+      function applyInvFiltersAndRender() {
+        const q = el('mfQuery').value.trim().toLowerCase();
+        const tip = el('mfTipologia').value;
+        const col = el('mfColore').value;
+        const tag = el('mfTaglia').value;
+        const stato = el('mfStato').value;
+        const lowThresh = state.invSummary.lowStockThreshold || state.config.lowStockThreshold || 2;
+
+        const hasFilter = Boolean(q || tip || col || tag || stato);
+
+        state.invFiltered = state.invItems.filter((item) => {
+          if (tip && item.tipologia !== tip) return false;
+          if (col && item.colore !== col) return false;
+          if (tag && item.taglia !== tag) return false;
+          if (stato === 'available' && item.pezzi <= 0) return false;
+          if (stato === 'low' && (item.pezzi <= 0 || item.pezzi > lowThresh)) return false;
+          if (stato === 'out' && item.pezzi !== 0) return false;
+          if (q) {
+            const hay = [item.tipologia, item.colore, item.taglia].join(' ').toLowerCase();
+            if (hay.indexOf(q) === -1) return false;
+          }
+          return true;
+        });
+
+        // Sincronizza pill rapidi e cards tipologie
+        document.querySelectorAll('[data-inv-status]').forEach((btn) => {
+          btn.classList.toggle('active', btn.getAttribute('data-inv-status') === stato);
+        });
+        document.querySelectorAll('[data-type-card]').forEach((card) => {
+          card.classList.toggle('active', card.getAttribute('data-type-card') === tip);
+        });
+
+        // KPI calcolati sul sottoinsieme filtrato (o totale se nessun filtro)
+        let pieces = 0;
+        let value = 0;
+        let outCount = 0;
+        let lowCount = 0;
+        let pricedCount = 0;
+        state.invFiltered.forEach((item) => {
+          pieces += item.pezzi;
+          value += item.valoreTotale;
+          if (item.pezzi === 0) outCount += 1;
+          else if (item.pezzi <= lowThresh) lowCount += 1;
+          if (item.valoreUnitario > 0) pricedCount += 1;
+        });
+
+        el('invTotalPieces').textContent = String(pieces);
+        el('invPiecesMeta').textContent = hasFilter
+          ? state.invFiltered.length + ' varianti filtrate su ' + state.invItems.length
+          : state.invItems.length + (state.invItems.length === 1 ? ' variante registrata' : ' varianti registrate');
+
+        el('invTotalValue').textContent = fmtMoney(value);
+        if (pricedCount === 0) {
+          el('invValueMeta').textContent = 'Nessun valore unit. inserito (opzionale)';
+        } else if (pricedCount < state.invFiltered.length) {
+          el('invValueMeta').textContent = 'Calcolato su ' + pricedCount + ' di ' + state.invFiltered.length + ' varianti valorizzate';
+        } else {
+          el('invValueMeta').textContent = hasFilter ? 'Valore delle varianti filtrate' : 'Valore totale giacenza';
+        }
+
+        const alertTotal = outCount + lowCount;
+        el('invAlertCount').textContent = String(alertTotal);
+        el('invAlertMeta').textContent = outCount + (outCount === 1 ? ' esaurito' : ' esauriti') + ' · ' + lowCount + ' scorta bassa (≤ ' + lowThresh + ' pz)';
+
+        el('invTableBadge').textContent = hasFilter
+          ? state.invFiltered.length + ' di ' + state.invItems.length + ' varianti'
+          : state.invItems.length + (state.invItems.length === 1 ? ' variante' : ' varianti');
+        el('btnExportInv').disabled = state.invFiltered.length === 0;
+
+        renderInventoryTable(lowThresh);
+      }
+
+      function renderInventoryTable(lowThresh) {
+        const container = el('invTableContainer');
+        if (!state.invItems.length) {
+          container.innerHTML = '<div class="empty-state">Il magazzino è vuoto. Inserisci il primo capo usando il modulo qui sopra.</div>';
+          return;
+        }
+        if (!state.invFiltered.length) {
+          container.innerHTML = '<div class="empty-state">Nessun capo trovato con i filtri selezionati.</div>';
+          return;
+        }
+
+        const rows = state.invFiltered.map((item, idx) => {
+          let qtyCls = 'badge-in';
+          let qtyLabel = item.pezzi + ' pz';
+          if (item.pezzi === 0) {
+            qtyCls = 'badge-out';
+            qtyLabel = '0 · Esaurito';
+          } else if (item.pezzi <= lowThresh) {
+            qtyCls = 'badge-warn';
+            qtyLabel = item.pezzi + ' pz';
+          }
+
+          const valUnitTxt = item.valoreUnitario > 0 ? fmtMoney(item.valoreUnitario) : '<span class="txt-muted">—</span>';
+          const valTotTxt = item.valoreUnitario > 0 ? '<strong>' + fmtMoney(item.valoreTotale) + '</strong>' : '<span class="txt-muted">—</span>';
+          const disableMinus = item.pezzi <= 0 || state.invBusyRow === item.row ? ' disabled' : '';
+          const disablePlus = state.invBusyRow === item.row ? ' disabled' : '';
+
+          return (
+            '<tr>' +
+              '<td><strong>' + escapeHtml(item.tipologia) + '</strong></td>' +
+              '<td>' + escapeHtml(item.colore) + '</td>' +
+              '<td><span class="badge badge-method">' + escapeHtml(item.taglia) + '</span></td>' +
+              '<td class="center">' +
+                '<div class="qty-stepper">' +
+                  '<button type="button" class="step-btn" data-inv-act="dec" data-idx="' + idx + '" title="Scarica 1 pezzo"' + disableMinus + '>&minus;</button>' +
+                  '<span class="badge ' + qtyCls + ' qty-pill">' + qtyLabel + '</span>' +
+                  '<button type="button" class="step-btn" data-inv-act="inc" data-idx="' + idx + '" title="Carica 1 pezzo"' + disablePlus + '>+</button>' +
+                '</div>' +
+              '</td>' +
+              '<td class="num">' + valUnitTxt + '</td>' +
+              '<td class="num">' + valTotTxt + '</td>' +
+              '<td class="txt-muted" style="white-space:nowrap; font-size:12.5px;">' + escapeHtml(formatDateTimeIt(item.updatedAt)) + '</td>' +
+              '<td class="actions">' +
+                '<button type="button" class="btn btn-icon" data-inv-act="edit" data-idx="' + idx + '" title="Modifica">&#9998;</button> ' +
+                '<button type="button" class="btn btn-icon" data-inv-act="delete" data-idx="' + idx + '" title="Elimina" style="color:var(--out);">&#128465;</button>' +
+              '</td>' +
+            '</tr>'
+          );
+        }).join('');
+
+        container.innerHTML =
+          '<div class="table-wrap">' +
+            '<table>' +
+              '<thead><tr>' +
+                '<th>Tipologia</th>' +
+                '<th>Colore</th>' +
+                '<th>Taglia</th>' +
+                '<th class="center">Giacenza</th>' +
+                '<th class="num">Valore unit.</th>' +
+                '<th class="num">Valore tot.</th>' +
+                '<th>Aggiornato</th>' +
+                '<th class="actions">Azioni</th>' +
+              '</tr></thead>' +
+              '<tbody>' + rows + '</tbody>' +
+            '</table>' +
+          '</div>';
+
+        container.querySelectorAll('button[data-inv-act]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = parseInt(btn.getAttribute('data-idx'), 10);
+            const item = state.invFiltered[idx];
+            if (!item) return;
+            const act = btn.getAttribute('data-inv-act');
+            if (act === 'inc') quickAdjustInv(item, 1);
+            if (act === 'dec') quickAdjustInv(item, -1);
+            if (act === 'edit') openInvEditModal(item);
+            if (act === 'delete') openDeleteModal(item, 'inventory');
+          });
+        });
+      }
+
+      function submitInvQuickForm(e) {
+        e.preventDefault();
+        const payload = {
+          tipologia: el('mTipologia').value.trim(),
+          colore: el('mColore').value.trim(),
+          taglia: el('mTaglia').value.trim(),
+          pezzi: el('mPezzi').value.trim(),
+          valoreUnitario: el('mValore').value.trim(),
+          mode: state.invMode
+        };
+
+        const btn = el('btnInvSave');
+        btn.disabled = true;
+        setLoading(true);
+
+        google.script.run
+          .withSuccessHandler(function (res) {
+            btn.disabled = false;
+            setLoading(false);
+            if (res.inventory) applyInventoryPayload(res.inventory);
+            el('mPezzi').value = state.invMode === 'set' ? '0' : '1';
+            el('mValore').value = '';
+            el('mTaglia').value = '';
+            el('mTaglia').focus();
+            updateInvExistingHint();
+            toast(res.message || 'Magazzino aggiornato.', 'success');
+          })
+          .withFailureHandler(function (err) {
+            btn.disabled = false;
+            handleServerError(err);
+          })
+          .saveInventoryItem(payload);
+      }
+
+      function quickAdjustInv(item, delta) {
+        if (delta < 0 && item.pezzi <= 0) return;
+        state.invBusyRow = item.row;
+        renderInventoryTable(state.invSummary.lowStockThreshold || state.config.lowStockThreshold || 2);
+        setLoading(true);
+
+        google.script.run
+          .withSuccessHandler(function (res) {
+            setLoading(false);
+            if (res.inventory) applyInventoryPayload(res.inventory);
+            toast(res.message || 'Giacenza aggiornata.', 'success');
+          })
+          .withFailureHandler(function (err) {
+            handleServerError(err);
+            renderInventoryTable(state.invSummary.lowStockThreshold || state.config.lowStockThreshold || 2);
+          })
+          .adjustInventoryQty({
+            row: item.row,
+            original: invSnapshotOf(item),
+            delta: delta
+          });
+      }
+
+      function resetInvFilters() {
+        el('mfQuery').value = '';
+        el('mfTipologia').value = '';
+        el('mfColore').value = '';
+        el('mfTaglia').value = '';
+        el('mfStato').value = '';
+        applyInvFiltersAndRender();
+      }
+
+      /* ---------------- EDIT MODAL MOVIMENTO ---------------- */
       function openEditModal(item) {
         state.editingItem = item;
         el('eData').value = item.data;
@@ -1388,13 +2122,91 @@
           .updateMovement(payload);
       }
 
-      /* ---------------- DELETE MODAL ---------------- */
-      function openDeleteModal(item) {
+      /* ---------------- EDIT MODAL MAGAZZINO ---------------- */
+      function openInvEditModal(item) {
+        state.editingInvItem = item;
+        el('ieTipologia').value = item.tipologia;
+        el('ieColore').value = item.colore;
+        el('ieTaglia').value = item.taglia;
+        el('iePezzi').value = String(item.pezzi);
+        el('ieValore').value = item.valoreUnitario > 0 ? String(item.valoreUnitario).replace('.', ',') : '';
+        updateInvEditPreview();
+        el('invEditModal').classList.add('open');
+        el('invEditModal').setAttribute('aria-hidden', 'false');
+        setTimeout(() => el('iePezzi').select(), 40);
+      }
+
+      function closeInvEditModal() {
+        state.editingInvItem = null;
+        el('invEditModal').classList.remove('open');
+        el('invEditModal').setAttribute('aria-hidden', 'true');
+      }
+
+      function updateInvEditPreview() {
+        const qty = Math.max(0, parseInt(el('iePezzi').value, 10) || 0);
+        const val = parseDecimalClient(el('ieValore').value);
+        if (!isNaN(val) && val > 0) {
+          el('iePreviewVal').textContent = 'Valore: ' + fmtMoney(qty * val);
+        } else {
+          el('iePreviewVal').textContent = '';
+        }
+      }
+
+      function submitInvEditForm(e) {
+        e.preventDefault();
+        if (!state.editingInvItem) return;
+
+        const payload = {
+          row: state.editingInvItem.row,
+          original: invSnapshotOf(state.editingInvItem),
+          tipologia: el('ieTipologia').value.trim(),
+          colore: el('ieColore').value.trim(),
+          taglia: el('ieTaglia').value.trim(),
+          pezzi: el('iePezzi').value.trim(),
+          valoreUnitario: el('ieValore').value.trim()
+        };
+
+        const btn = el('btnSaveInvEdit');
+        btn.disabled = true;
+        setLoading(true);
+
+        google.script.run
+          .withSuccessHandler(function (res) {
+            btn.disabled = false;
+            setLoading(false);
+            closeInvEditModal();
+            if (res.inventory) applyInventoryPayload(res.inventory);
+            toast(res.message || 'Giacenza aggiornata.', 'success');
+          })
+          .withFailureHandler(function (err) {
+            btn.disabled = false;
+            handleServerError(err);
+          })
+          .updateInventoryItem(payload);
+      }
+
+      /* ---------------- DELETE MODAL (CONDIVISO) ---------------- */
+      function openDeleteModal(item, kind) {
         state.deletingItem = item;
-        el('deleteDetails').innerHTML =
-          '<strong>' + escapeHtml(formatDateIt(item.data)) + '</strong> &middot; ' + escapeHtml(item.tipo) + '<br>' +
-          '<strong>' + escapeHtml(item.nominativo) + '</strong> &mdash; ' + escapeHtml(item.oggetto) + '<br>' +
-          escapeHtml(item.modalita) + ' &middot; <strong>' + fmtMoney(item.importo) + '</strong>';
+        state.deletingKind = kind || 'movement';
+
+        if (state.deletingKind === 'inventory') {
+          el('deletePromptText').textContent = 'Vuoi eliminare definitivamente questo capo dal magazzino?';
+          const valLine = item.valoreUnitario > 0
+            ? ' &middot; Valore: <strong>' + fmtMoney(item.valoreTotale) + '</strong>'
+            : '';
+          el('deleteDetails').innerHTML =
+            '<strong>' + escapeHtml(item.tipologia) + '</strong> &middot; ' + escapeHtml(item.colore) +
+            ' &middot; Taglia <strong>' + escapeHtml(item.taglia) + '</strong><br>' +
+            'Giacenza attuale: <strong>' + item.pezzi + ' pz</strong>' + valLine;
+        } else {
+          el('deletePromptText').textContent = 'Vuoi eliminare definitivamente questo movimento?';
+          el('deleteDetails').innerHTML =
+            '<strong>' + escapeHtml(formatDateIt(item.data)) + '</strong> &middot; ' + escapeHtml(item.tipo) + '<br>' +
+            '<strong>' + escapeHtml(item.nominativo) + '</strong> &mdash; ' + escapeHtml(item.oggetto) + '<br>' +
+            escapeHtml(item.modalita) + ' &middot; <strong>' + fmtMoney(item.importo) + '</strong>';
+        }
+
         el('deleteModal').classList.add('open');
         el('deleteModal').setAttribute('aria-hidden', 'false');
       }
@@ -1407,15 +2219,35 @@
 
       function confirmDelete() {
         if (!state.deletingItem) return;
+        const btn = el('btnConfirmDelete');
+        btn.disabled = true;
+        setLoading(true);
+
+        if (state.deletingKind === 'inventory') {
+          google.script.run
+            .withSuccessHandler(function (res) {
+              btn.disabled = false;
+              setLoading(false);
+              closeDeleteModal();
+              if (res.inventory) applyInventoryPayload(res.inventory);
+              toast(res.message || 'Capo eliminato.', 'success');
+            })
+            .withFailureHandler(function (err) {
+              btn.disabled = false;
+              handleServerError(err);
+            })
+            .deleteInventoryItem({
+              row: state.deletingItem.row,
+              original: invSnapshotOf(state.deletingItem)
+            });
+          return;
+        }
+
         const payload = {
           row: state.deletingItem.row,
           original: snapshotOf(state.deletingItem),
           viewDate: state.currentDate
         };
-
-        const btn = el('btnConfirmDelete');
-        btn.disabled = true;
-        setLoading(true);
 
         google.script.run
           .withSuccessHandler(function (res) {
@@ -1434,20 +2266,10 @@
       }
 
       /* ---------------- CSV EXPORT ---------------- */
-      function exportCsv(items, filename) {
-        if (!items || !items.length) {
-          toast('Nessun dato da esportare.', 'error');
-          return;
-        }
-        const headers = ['Data', 'Nominativo', 'Oggetto', 'Modalità', 'Tipo', 'Importo'];
+      function downloadCsvLines(headers, rows, filename) {
         const csvCell = (val) => '"' + String(val == null ? '' : val).replace(/"/g, '""') + '"';
         const lines = [headers.map(csvCell).join(';')];
-        items.forEach((m) => {
-          lines.push([
-            m.data, m.nominativo, m.oggetto, m.modalita, m.tipo,
-            String(m.importo).replace('.', ',')
-          ].map(csvCell).join(';'));
-        });
+        rows.forEach((r) => lines.push(r.map(csvCell).join(';')));
         const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -1459,11 +2281,46 @@
         URL.revokeObjectURL(url);
       }
 
+      function exportCsv(items, filename) {
+        if (!items || !items.length) {
+          toast('Nessun dato da esportare.', 'error');
+          return;
+        }
+        const rows = items.map((m) => [
+          m.data, m.nominativo, m.oggetto, m.modalita, m.tipo,
+          String(m.importo).replace('.', ',')
+        ]);
+        downloadCsvLines(['Data', 'Nominativo', 'Oggetto', 'Modalità', 'Tipo', 'Importo'], rows, filename);
+      }
+
+      function exportInventoryCsv(items) {
+        if (!items || !items.length) {
+          toast('Nessun capo da esportare.', 'error');
+          return;
+        }
+        const rows = items.map((item) => [
+          item.tipologia,
+          item.colore,
+          item.taglia,
+          item.pezzi,
+          String(item.valoreUnitario).replace('.', ','),
+          String(item.valoreTotale).replace('.', ','),
+          item.updatedAt
+        ]);
+        downloadCsvLines(
+          ['Tipologia', 'Colore', 'Taglia', 'Pezzi', 'Valore Unitario', 'Valore Totale', 'Ultimo Aggiornamento'],
+          rows,
+          'magazzino_capi_' + (state.today || 'export') + '.csv'
+        );
+      }
+
       /* ---------------- EVENTS ---------------- */
       function bindEvents() {
         el('tabDaily').addEventListener('click', () => switchTab('daily'));
         el('tabHistory').addEventListener('click', () => switchTab('history'));
+        el('tabInventory').addEventListener('click', () => switchTab('inventory'));
 
+        // Cassa Giornaliero
         el('qTipoIn').addEventListener('click', () => setQuickTipo('Entrata'));
         el('qTipoOut').addEventListener('click', () => setQuickTipo('Uscita'));
         el('quickForm').addEventListener('submit', submitQuickForm);
@@ -1477,6 +2334,7 @@
         el('btnRefreshDaily').addEventListener('click', () => loadDaily(state.currentDate));
         el('btnExportDaily').addEventListener('click', () => exportCsv(state.dailyItems, 'cassa_' + state.currentDate + '.csv'));
 
+        // Storico
         el('historyForm').addEventListener('submit', runHistorySearch);
         el('btnResetFilters').addEventListener('click', resetFilters);
         el('btnExportHistory').addEventListener('click', () => exportCsv(state.historyItems, 'cassa_storico.csv'));
@@ -1484,18 +2342,62 @@
           btn.addEventListener('click', () => applyQuickRange(btn.getAttribute('data-range')));
         });
 
+        // Modifica Movimento
         el('eTipoIn').addEventListener('click', () => setEditTipo('Entrata'));
         el('eTipoOut').addEventListener('click', () => setEditTipo('Uscita'));
         el('btnCloseEdit').addEventListener('click', closeEditModal);
         el('btnCancelEdit').addEventListener('click', closeEditModal);
         el('editForm').addEventListener('submit', submitEditForm);
 
+        // Magazzino Capi
+        el('mModeAdd').addEventListener('click', () => setInvMode('add'));
+        el('mModeRemove').addEventListener('click', () => setInvMode('remove'));
+        el('mModeSet').addEventListener('click', () => setInvMode('set'));
+        el('invQuickForm').addEventListener('submit', submitInvQuickForm);
+        ['mTipologia', 'mColore', 'mTaglia'].forEach((id) => {
+          el(id).addEventListener('input', updateInvExistingHint);
+          el(id).addEventListener('change', updateInvExistingHint);
+        });
+
+        ['mfQuery'].forEach((id) => el(id).addEventListener('input', applyInvFiltersAndRender));
+        ['mfTipologia', 'mfColore', 'mfTaglia', 'mfStato'].forEach((id) => {
+          el(id).addEventListener('change', applyInvFiltersAndRender);
+        });
+        document.querySelectorAll('[data-inv-status]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            el('mfStato').value = btn.getAttribute('data-inv-status');
+            applyInvFiltersAndRender();
+          });
+        });
+        el('btnResetInvFilters').addEventListener('click', resetInvFilters);
+        el('btnRefreshInv').addEventListener('click', loadInventory);
+        el('btnExportInv').addEventListener('click', () => exportInventoryCsv(state.invFiltered));
+
+        // Modifica Capo Magazzino
+        el('btnCloseInvEdit').addEventListener('click', closeInvEditModal);
+        el('btnCancelInvEdit').addEventListener('click', closeInvEditModal);
+        el('invEditForm').addEventListener('submit', submitInvEditForm);
+        el('iePezzi').addEventListener('input', updateInvEditPreview);
+        el('ieValore').addEventListener('input', updateInvEditPreview);
+        document.querySelectorAll('[data-ie-delta]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const delta = parseInt(btn.getAttribute('data-ie-delta'), 10);
+            const cur = parseInt(el('iePezzi').value, 10) || 0;
+            el('iePezzi').value = String(Math.max(0, cur + delta));
+            updateInvEditPreview();
+          });
+        });
+
+        // Conferma Eliminazione
         el('btnCloseDelete').addEventListener('click', closeDeleteModal);
         el('btnCancelDelete').addEventListener('click', closeDeleteModal);
         el('btnConfirmDelete').addEventListener('click', confirmDelete);
 
         el('editModal').addEventListener('click', (e) => {
           if (e.target === el('editModal')) closeEditModal();
+        });
+        el('invEditModal').addEventListener('click', (e) => {
+          if (e.target === el('invEditModal')) closeInvEditModal();
         });
         el('deleteModal').addEventListener('click', (e) => {
           if (e.target === el('deleteModal')) closeDeleteModal();
@@ -1504,12 +2406,17 @@
         document.addEventListener('keydown', (e) => {
           if (e.key === 'Escape') {
             closeEditModal();
+            closeInvEditModal();
             closeDeleteModal();
           }
           if (e.altKey && (e.key === 'n' || e.key === 'N')) {
             e.preventDefault();
-            switchTab('daily');
-            el('qNominativo').focus();
+            if (state.currentTab === 'inventory') {
+              el('mTipologia').focus();
+            } else {
+              switchTab('daily');
+              el('qNominativo').focus();
+            }
           }
         });
       }

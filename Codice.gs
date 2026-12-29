@@ -1,92 +1,77 @@
 /**
  * =============================================================================
- * REGISTRO CASSA PALESTRA - BACKEND GOOGLE APPS SCRIPT (code.gs)
+ * REGISTRO CASSA SEMPLIFICATO - BACKEND GOOGLE APPS SCRIPT (registro_cassa_code.js)
  * =============================================================================
- * Gestisce il database su Google Sheets ("Movimenti", "Configurazione",
- * "Riepilogo_Mensile") e fornisce le API alla Web App (index.html).
+ * Versione snellita senza codici ID, categorie, operatori o campi superflui.
+ * Colonne del foglio "Movimenti":
+ *   A: Data | B: Nominativo | C: Oggetto | D: Modalità | E: Tipo | F: Importo
  *
- * INSTALLAZIONE RAPIDA:
- * 1. Apri il foglio Google "Registro Cassa Palestra - Database".
+ * INSTALLAZIONE RAPIDA (CONSIGLIATO: PARTIRE DA UN NUOVO FOGLIO GOOGLE VUOTO):
+ * 1. Crea un nuovo foglio Google (es. "Registro Cassa - Database").
  * 2. Vai su Estensioni -> Apps Script.
- * 3. Sostituisci il contenuto di Codice.gs con questo file (code.gs).
- * 4. Crea un file HTML chiamato esattamente "index" e incolla index.html.
+ * 3. Sostituisci il contenuto di Codice.gs con il contenuto di questo file.
+ * 4. Crea un file HTML chiamato esattamente "index" e incolla registro_cassa_index.html.
  * 5. Salva e clicca su Deploy -> Nuovo deployment -> App web:
- *    - Esegui come: Io (account amministratore proprietario del foglio)
+ *    - Esegui come: Io (account proprietario del foglio)
  *    - Chi può accedere: Gli utenti autorizzati (es. staff / account Google)
  *
- * NOTA ACCESSI:
- * Impostando "Esegui come: Io", gli operatori possono usare la dashboard
- * senza avere accesso diretto al foglio Google sottostante. Gli amministratori
- * mantengono accesso completo al foglio con tutti i movimenti e il riepilogo mensile.
+ * Al primo avvio (oppure dal menu "Gestione Cassa -> Inizializza fogli")
+ * lo script crea e formatta automaticamente i fogli "Movimenti" e
+ * "Riepilogo_Mensile" con formule, menu a tendina e formattazione valuta/data.
  */
 
 const CONFIG = {
-  // Lascia vuoto se lo script è collegato direttamente al foglio (Estensioni -> Apps Script).
-  // Se usi uno script standalone, incolla qui l'ID presente nell'URL del foglio Google.
+  // Lascia vuoto se lo script è collegato direttamente al foglio Google.
+  // Se usi uno script standalone, inserisci l'ID presente nell'URL del foglio.
   SPREADSHEET_ID: '',
   SHEET_MOVIMENTI: 'Movimenti',
-  SHEET_CONFIG: 'Configurazione',
   SHEET_RIEPILOGO: 'Riepilogo_Mensile',
   TIMEZONE: 'Europe/Rome',
-  DEFAULT_SEARCH_LIMIT: 200
+  NOME_ATTIVITA: 'La Mia Palestra',
+  METODI: ['Contanti', 'Carta', 'Bonifico', 'Fattura'],
+  TIPI: ['Entrata', 'Uscita'],
+  DEFAULT_SEARCH_LIMIT: 200,
+  MAX_SUGGESTIONS: 150
 };
 
 const MOVIMENTI_HEADERS = [
-  'ID', 'Data', 'Ora', 'Tipo', 'Categoria', 'Descrizione',
-  'Soggetto', 'Metodo', 'Importo', 'Riferimento', 'Operatore', 'Note', 'Timestamp'
+  'Data', 'Nominativo', 'Oggetto', 'Modalità', 'Tipo', 'Importo'
 ];
 
-const DEFAULT_CONFIG = {
-  categorieEntrata: [
-    'Rinnovo abbonamento',
-    'Nuovo abbonamento',
-    'Quota competizione',
-    'Personal Training',
-    'Iscrizione / Tesseramento',
-    'Bar / Merchandising',
-    'Altra entrata'
-  ],
-  categorieUscita: [
-    'Pagamento fornitore',
-    'Affitto',
-    'Utenze',
-    'Compensi collaboratori',
-    'Acquisto attrezzature',
-    'Manutenzione',
-    'Spese gara / Evento',
-    'Marketing / Pubblicità',
-    'Assicurazione / Tasse',
-    'Altra uscita'
-  ],
-  metodi: ['Contanti', 'Carta', 'Bonifico', 'Fattura'],
-  tipi: ['Entrata', 'Uscita'],
-  operatori: ['Reception', 'Amministrazione', 'Direzione'],
-  nomePalestra: 'La Mia Palestra',
-  valuta: 'EUR',
-  timezone: 'Europe/Rome'
-};
+/* =============================================================================
+ * ENTRY POINT WEB APP & MENU GOOGLE SHEETS
+ * ========================================================================== */
 
-/**
- * Entry point Web App: serve il file index.html.
- */
 function doGet() {
-  const cfg = getAppConfig();
   return HtmlService.createHtmlOutputFromFile('index')
-    .setTitle('Registro Cassa - ' + cfg.nomePalestra)
+    .setTitle('Registro Cassa - ' + CONFIG.NOME_ATTIVITA)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
-/**
- * Menu personalizzato visibile agli amministratori dentro Google Sheets.
- */
 function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('Gestione Cassa')
+    .addItem('Inizializza fogli (Movimenti + Riepilogo)', 'menuSetupSheets')
     .addItem('Cambia anno Riepilogo Mensile', 'menuChangeSummaryYear')
-    .addItem('Verifica integrità database', 'menuCheckDatabaseIntegrity')
     .addItem('Info deployment Web App', 'menuShowDeployInfo')
     .addToUi();
+}
+
+function menuSetupSheets() {
+  const ui = SpreadsheetApp.getUi();
+  try {
+    const ss = getSpreadsheet_();
+    ensureMovimentiSheet_(ss);
+    ensureRiepilogoSheet_(ss, true);
+    ui.alert(
+      'Setup completato',
+      'I fogli "' + CONFIG.SHEET_MOVIMENTI + '" e "' + CONFIG.SHEET_RIEPILOGO + '" sono pronti con intestazioni, formattazione e formule aggiornate.',
+      ui.ButtonSet.OK
+    );
+  } catch (err) {
+    ui.alert('Errore durante il setup', err.message || String(err), ui.ButtonSet.OK);
+  }
 }
 
 function menuChangeSummaryYear() {
@@ -102,72 +87,20 @@ function menuChangeSummaryYear() {
     ui.alert('Anno non valido. Inserisci un anno a 4 cifre (es. 2027).');
     return;
   }
-  const sheet = getSpreadsheet_().getSheetByName(CONFIG.SHEET_RIEPILOGO);
-  if (!sheet) {
-    ui.alert('Foglio "' + CONFIG.SHEET_RIEPILOGO + '" non trovato.');
-    return;
-  }
+  const sheet = ensureRiepilogoSheet_(getSpreadsheet_(), false);
   sheet.getRange('B2').setValue(year);
   ui.alert('Riepilogo_Mensile aggiornato all\'anno ' + year + '.');
-}
-
-function menuCheckDatabaseIntegrity() {
-  const ui = SpreadsheetApp.getUi();
-  const sheet = getSpreadsheet_().getSheetByName(CONFIG.SHEET_MOVIMENTI);
-  if (!sheet) {
-    ui.alert('Foglio "' + CONFIG.SHEET_MOVIMENTI + '" non trovato.');
-    return;
-  }
-  const lastRow = sheet.getLastRow();
-  if (lastRow < 1) {
-    ui.alert('Il foglio Movimenti è vuoto.');
-    return;
-  }
-  const headers = sheet.getRange(1, 1, 1, MOVIMENTI_HEADERS.length).getValues()[0];
-  const headerErrors = [];
-  for (let i = 0; i < MOVIMENTI_HEADERS.length; i++) {
-    if (String(headers[i]).trim() !== MOVIMENTI_HEADERS[i]) {
-      headerErrors.push('Col ' + String.fromCharCode(65 + i) + ': trovato "' + headers[i] + '", atteso "' + MOVIMENTI_HEADERS[i] + '"');
-    }
-  }
-  let duplicateIds = 0;
-  let invalidDates = 0;
-  let invalidAmounts = 0;
-  const seen = {};
-  if (lastRow >= 2) {
-    const data = sheet.getRange(2, 1, lastRow - 1, MOVIMENTI_HEADERS.length).getValues();
-    const tz = getTimezone_();
-    data.forEach(function (row) {
-      const id = String(row[0] || '').trim();
-      if (!id && !row[3] && !row[5]) return;
-      if (id) {
-        if (seen[id]) duplicateIds++;
-        seen[id] = true;
-      }
-      if (!formatSheetDate_(row[1], tz)) invalidDates++;
-      const amt = parseAmount_(row[8]);
-      if (isNaN(amt) || amt <= 0) invalidAmounts++;
-    });
-  }
-  const report = [
-    'Righe totali (esclusa intestazione): ' + Math.max(0, lastRow - 1),
-    'Errori intestazioni: ' + (headerErrors.length ? headerErrors.join('; ') : 'Nessuno'),
-    'ID duplicati: ' + duplicateIds,
-    'Date non valide: ' + invalidDates,
-    'Importi non validi/<=0: ' + invalidAmounts
-  ].join('\n');
-  ui.alert('Verifica Database Movimenti', report, ui.ButtonSet.OK);
 }
 
 function menuShowDeployInfo() {
   const ui = SpreadsheetApp.getUi();
   ui.alert(
-    'Pubblicazione Dashboard',
+    'Pubblicazione Web App',
     'Per pubblicare o aggiornare la dashboard:\n' +
     '1. Vai su Deploy -> Gestisci deployment (o Nuovo deployment -> App web)\n' +
     '2. Imposta "Esegui come: Io"\n' +
     '3. Imposta chi può accedere (es. solo account Google autorizzati)\n' +
-    '4. Condividi l\'URL dell\'app web con gli operatori (senza dare accesso al foglio Google).',
+    '4. Condividi l\'URL con chi inserisce i movimenti.',
     ui.ButtonSet.OK
   );
 }
@@ -177,297 +110,388 @@ function menuShowDeployInfo() {
  * ========================================================================== */
 
 /**
- * Restituisce la configurazione dinamica letta dal foglio "Configurazione"
- * e la data odierna nel fuso orario della palestra.
+ * Unica chiamata iniziale: legge il foglio una sola volta e restituisce
+ * configurazione, data odierna, movimenti del giorno e suggerimenti autocomplete.
  */
 function getInitialPayload() {
-  const cfg = getAppConfig();
-  const today = Utilities.formatDate(new Date(), cfg.timezone, 'yyyy-MM-dd');
-  return {
-    config: cfg,
-    today: today,
-    daily: getDailySummary(today)
-  };
-}
-
-/**
- * Legge categorie, metodi, operatori e parametri dalla scheda Configurazione.
- */
-function getAppConfig() {
   const ss = getSpreadsheet_();
-  const sheet = ss.getSheetByName(CONFIG.SHEET_CONFIG);
-  const result = {
-    categorieEntrata: DEFAULT_CONFIG.categorieEntrata.slice(),
-    categorieUscita: DEFAULT_CONFIG.categorieUscita.slice(),
-    metodi: DEFAULT_CONFIG.metodi.slice(),
-    tipi: DEFAULT_CONFIG.tipi.slice(),
-    operatori: DEFAULT_CONFIG.operatori.slice(),
-    nomePalestra: DEFAULT_CONFIG.nomePalestra,
-    valuta: DEFAULT_CONFIG.valuta,
-    timezone: getTimezone_()
+  const tz = getTimezone_(ss);
+  const sheet = ensureMovimentiSheet_(ss);
+  const today = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+  const all = readMovementsFromSheet_(sheet, tz);
+
+  return {
+    config: {
+      nomeAttivita: CONFIG.NOME_ATTIVITA,
+      metodi: CONFIG.METODI.slice(),
+      tipi: CONFIG.TIPI.slice()
+    },
+    today: today,
+    daily: buildDailyPayload_(all, today),
+    suggestions: extractSuggestions_(all, CONFIG.MAX_SUGGESTIONS)
   };
-
-  if (!sheet || sheet.getLastRow() < 2) {
-    return result;
-  }
-
-  const lastRow = sheet.getLastRow();
-  const values = sheet.getRange(2, 1, lastRow - 1, 8).getValues();
-
-  const colA = [];
-  const colB = [];
-  const colC = [];
-  const colD = [];
-  const colE = [];
-
-  values.forEach(function (row) {
-    const a = String(row[0] || '').trim();
-    const b = String(row[1] || '').trim();
-    const c = String(row[2] || '').trim();
-    const d = String(row[3] || '').trim();
-    const e = String(row[4] || '').trim();
-    const paramKey = String(row[6] || '').trim().toLowerCase();
-    const paramVal = String(row[7] || '').trim();
-
-    if (a) colA.push(a);
-    if (b) colB.push(b);
-    if (c) colC.push(c);
-    if (d) colD.push(d);
-    if (e) colE.push(e);
-
-    if (paramKey === 'nome palestra' && paramVal) result.nomePalestra = paramVal;
-    if (paramKey === 'valuta' && paramVal) result.valuta = paramVal;
-    if (paramKey === 'fuso orario' && paramVal) result.timezone = paramVal;
-  });
-
-  if (colA.length) result.categorieEntrata = uniqueNonEmpty_(colA);
-  if (colB.length) result.categorieUscita = uniqueNonEmpty_(colB);
-  if (colC.length) result.metodi = uniqueNonEmpty_(colC);
-  if (colD.length) result.tipi = uniqueNonEmpty_(colD);
-  if (colE.length) result.operatori = uniqueNonEmpty_(colE);
-
-  return result;
 }
 
 /**
- * Restituisce esclusivamente i movimenti e i totali della data specificata (YYYY-MM-DD).
+ * Restituisce movimenti e totali della data specificata (YYYY-MM-DD).
  */
 function getDailySummary(dateStr) {
-  const cfg = getAppConfig();
+  const ss = getSpreadsheet_();
+  const tz = getTimezone_(ss);
+  const sheet = ensureMovimentiSheet_(ss);
   const targetDate = isValidIsoDate_(dateStr)
     ? dateStr
-    : Utilities.formatDate(new Date(), cfg.timezone, 'yyyy-MM-dd');
-
-  const all = readAllMovements_(cfg.timezone);
-  const items = all.filter(function (m) {
-    return m.data === targetDate;
-  });
-
-  items.sort(function (a, b) {
-    const timeCmp = String(b.ora || '').localeCompare(String(a.ora || ''));
-    if (timeCmp !== 0) return timeCmp;
-    return String(b.timestamp || '').localeCompare(String(a.timestamp || ''));
-  });
-
-  return {
-    date: targetDate,
-    movements: items,
-    summary: buildSummary_(items, cfg.metodi)
-  };
+    : Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+  const all = readMovementsFromSheet_(sheet, tz);
+  return buildDailyPayload_(all, targetDate);
 }
 
 /**
- * Ricerca sullo storico completo dei movimenti filtrando lato server.
- * Evita di esporre l'intero database non filtrato al client.
+ * Ricerca sullo storico completo lato server.
  */
 function searchMovements(filters) {
   filters = filters || {};
-  const cfg = getAppConfig();
+  const ss = getSpreadsheet_();
+  const tz = getTimezone_(ss);
+  const sheet = ensureMovimentiSheet_(ss);
+
   const q = String(filters.query || '').trim().toLowerCase();
   const dateFrom = isValidIsoDate_(filters.dateFrom) ? filters.dateFrom : '';
   const dateTo = isValidIsoDate_(filters.dateTo) ? filters.dateTo : '';
+  const modalita = String(filters.modalita || '').trim();
   const tipo = String(filters.tipo || '').trim();
-  const categoria = String(filters.categoria || '').trim();
-  const metodo = String(filters.metodo || '').trim();
-  const operatore = String(filters.operatore || '').trim();
   const limit = Math.min(Math.max(parseInt(filters.limit, 10) || CONFIG.DEFAULT_SEARCH_LIMIT, 1), 1000);
 
-  const hasFilter = Boolean(q || dateFrom || dateTo || tipo || categoria || metodo || operatore);
-  const all = readAllMovements_(cfg.timezone);
+  const all = readMovementsFromSheet_(sheet, tz);
 
   const matched = all.filter(function (m) {
     if (dateFrom && m.data < dateFrom) return false;
     if (dateTo && m.data > dateTo) return false;
+    if (modalita && m.modalita !== modalita) return false;
     if (tipo && m.tipo !== tipo) return false;
-    if (categoria && m.categoria !== categoria) return false;
-    if (metodo && m.metodo !== metodo) return false;
-    if (operatore && m.operatore !== operatore) return false;
     if (q) {
-      const haystack = [
-        m.id, m.descrizione, m.soggetto, m.categoria,
-        m.metodo, m.riferimento, m.operatore, m.note, m.data
-      ].join(' ').toLowerCase();
+      const dateIt = m.data && m.data.length === 10
+        ? m.data.substring(8, 10) + '/' + m.data.substring(5, 7) + '/' + m.data.substring(0, 4)
+        : '';
+      const haystack = [m.data, dateIt, m.nominativo, m.oggetto, m.modalita, m.tipo].join(' ').toLowerCase();
       if (haystack.indexOf(q) === -1) return false;
     }
     return true;
   });
 
+  // Ordine: data più recente in alto, e a parità di data l'ultimo inserito in alto
   matched.sort(function (a, b) {
-    const dateCmp = String(b.data || '').localeCompare(String(a.data || ''));
-    if (dateCmp !== 0) return dateCmp;
-    const timeCmp = String(b.ora || '').localeCompare(String(a.ora || ''));
-    if (timeCmp !== 0) return timeCmp;
-    return String(b.timestamp || '').localeCompare(String(a.timestamp || ''));
+    if (a.data !== b.data) return String(b.data).localeCompare(String(a.data));
+    return b.row - a.row;
   });
 
-  const summary = buildSummary_(matched, cfg.metodi);
+  const summary = buildSummary_(matched);
   const truncated = matched.length > limit;
-  const rowsToReturn = truncated ? matched.slice(0, limit) : matched;
 
   return {
-    movements: rowsToReturn,
+    movements: truncated ? matched.slice(0, limit) : matched,
     totalMatches: matched.length,
     truncated: truncated,
     displayLimit: limit,
-    hasFilter: hasFilter,
     summary: summary
   };
 }
 
 /**
- * Registra un nuovo movimento di cassa nel foglio Movimenti.
+ * Aggiunge un movimento e restituisce subito i dati aggiornati della giornata
+ * in un unico round-trip client-server.
  */
 function addMovement(payload) {
+  const ss = getSpreadsheet_();
+  const tz = getTimezone_(ss);
+  const clean = validatePayload_(payload);
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
+  let sheet;
   try {
-    const cfg = getAppConfig();
-    const clean = validatePayload_(payload, cfg);
-    const sheet = getMovimentiSheet_();
-
-    const newId = generateUniqueId_(sheet, clean.data);
-    const nowIso = Utilities.formatDate(new Date(), cfg.timezone, "yyyy-MM-dd'T'HH:mm:ss");
+    sheet = ensureMovimentiSheet_(ss);
+    const targetRow = Math.max(sheet.getLastRow() + 1, 2);
     const dateObj = isoToSheetDate_(clean.data);
 
     const rowValues = [[
-      newId,
       dateObj,
-      "'" + clean.ora,
+      escapeFormula_(clean.nominativo),
+      escapeFormula_(clean.oggetto),
+      clean.modalita,
       clean.tipo,
-      clean.categoria,
-      escapeFormula_(clean.descrizione),
-      escapeFormula_(clean.soggetto),
-      clean.metodo,
-      clean.importo,
-      escapeFormula_(clean.riferimento),
-      escapeFormula_(clean.operatore),
-      escapeFormula_(clean.note),
-      "'" + nowIso
+      clean.importo
     ]];
 
-    const targetRow = Math.max(sheet.getLastRow() + 1, 2);
     const range = sheet.getRange(targetRow, 1, 1, MOVIMENTI_HEADERS.length);
     range.setValues(rowValues);
-
-    // Formatta data e importo per mantenere coerenza con SUMIFS in Riepilogo_Mensile
-    sheet.getRange(targetRow, 2).setNumberFormat('yyyy-mm-dd');
-    sheet.getRange(targetRow, 9).setNumberFormat('#,##0.00 €');
-
-    return {
-      ok: true,
-      id: newId,
-      data: clean.data,
-      message: 'Movimento ' + newId + ' registrato correttamente.'
-    };
+    range.setNumberFormats([['yyyy-mm-dd', '@', '@', '@', '@', '#,##0.00 €']]);
+    SpreadsheetApp.flush();
   } finally {
     lock.releaseLock();
   }
+
+  const all = readMovementsFromSheet_(sheet, tz);
+  return {
+    ok: true,
+    data: clean.data,
+    message: 'Movimento registrato.',
+    daily: buildDailyPayload_(all, clean.data)
+  };
 }
 
 /**
- * Aggiorna un movimento esistente cercandolo tramite ID univoco.
+ * Aggiorna un movimento esistente senza usare codici ID: verifica la riga
+ * indicata confrontando i valori originali (con fallback di ricerca se la
+ * riga fosse slittata a seguito di modifiche concorrenti).
  */
 function updateMovement(payload) {
+  const ss = getSpreadsheet_();
+  const tz = getTimezone_(ss);
+  const clean = validatePayload_(payload);
+  const expectedRow = parseInt(payload && payload.row, 10);
+  const original = validateSnapshot_(payload && payload.original);
+  const viewDate = isValidIsoDate_(payload && payload.viewDate) ? payload.viewDate : clean.data;
+  const fromHistory = Boolean(payload && payload.fromHistory);
+
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
+  let sheet;
   try {
-    const targetId = String((payload && payload.id) || '').trim();
-    if (!targetId) {
-      throw new Error('ID movimento mancante.');
+    sheet = ensureMovimentiSheet_(ss);
+    const foundRow = findRowBySnapshot_(sheet, expectedRow, original, tz);
+    if (foundRow === -1) {
+      throw new Error('Movimento non trovato (potrebbe essere stato modificato o eliminato da un altro utente). Aggiorna la vista.');
     }
-
-    const cfg = getAppConfig();
-    const clean = validatePayload_(payload, cfg);
-    const sheet = getMovimentiSheet_();
-    const rowIndex = findRowById_(sheet, targetId);
-
-    if (rowIndex === -1) {
-      throw new Error('Movimento "' + targetId + '" non trovato nel database.');
-    }
-
-    const nowIso = Utilities.formatDate(new Date(), cfg.timezone, "yyyy-MM-dd'T'HH:mm:ss");
-    const dateObj = isoToSheetDate_(clean.data);
 
     const rowValues = [[
-      targetId,
-      dateObj,
-      "'" + clean.ora,
+      isoToSheetDate_(clean.data),
+      escapeFormula_(clean.nominativo),
+      escapeFormula_(clean.oggetto),
+      clean.modalita,
       clean.tipo,
-      clean.categoria,
-      escapeFormula_(clean.descrizione),
-      escapeFormula_(clean.soggetto),
-      clean.metodo,
-      clean.importo,
-      escapeFormula_(clean.riferimento),
-      escapeFormula_(clean.operatore),
-      escapeFormula_(clean.note),
-      "'" + nowIso
+      clean.importo
     ]];
 
-    sheet.getRange(rowIndex, 1, 1, MOVIMENTI_HEADERS.length).setValues(rowValues);
-    sheet.getRange(rowIndex, 2).setNumberFormat('yyyy-mm-dd');
-    sheet.getRange(rowIndex, 9).setNumberFormat('#,##0.00 €');
-
-    return {
-      ok: true,
-      id: targetId,
-      data: clean.data,
-      message: 'Movimento ' + targetId + ' aggiornato.'
-    };
+    const range = sheet.getRange(foundRow, 1, 1, MOVIMENTI_HEADERS.length);
+    range.setValues(rowValues);
+    range.setNumberFormats([['yyyy-mm-dd', '@', '@', '@', '@', '#,##0.00 €']]);
+    SpreadsheetApp.flush();
   } finally {
     lock.releaseLock();
   }
+
+  const all = readMovementsFromSheet_(sheet, tz);
+  const targetDailyDate = fromHistory ? viewDate : clean.data;
+
+  return {
+    ok: true,
+    data: clean.data,
+    message: 'Movimento aggiornato.',
+    daily: buildDailyPayload_(all, targetDailyDate)
+  };
 }
 
 /**
- * Elimina un movimento esistente cercandolo tramite ID univoco.
+ * Elimina un movimento individuandolo tramite posizione e snapshot dei valori.
  */
-function deleteMovement(id) {
+function deleteMovement(payload) {
+  const ss = getSpreadsheet_();
+  const tz = getTimezone_(ss);
+  const expectedRow = parseInt(payload && payload.row, 10);
+  const original = validateSnapshot_(payload && payload.original);
+  const viewDate = isValidIsoDate_(payload && payload.viewDate) ? payload.viewDate : original.data;
+
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
+  let sheet;
   try {
-    const targetId = String(id || '').trim();
-    if (!targetId) {
-      throw new Error('ID movimento mancante.');
+    sheet = ensureMovimentiSheet_(ss);
+    const foundRow = findRowBySnapshot_(sheet, expectedRow, original, tz);
+    if (foundRow === -1) {
+      throw new Error('Movimento non trovato (potrebbe essere già stato eliminato). Aggiorna la vista.');
     }
-
-    const sheet = getMovimentiSheet_();
-    const rowIndex = findRowById_(sheet, targetId);
-
-    if (rowIndex === -1) {
-      throw new Error('Movimento "' + targetId + '" non trovato (potrebbe essere già stato eliminato).');
-    }
-
-    sheet.deleteRow(rowIndex);
-
-    return {
-      ok: true,
-      id: targetId,
-      message: 'Movimento ' + targetId + ' eliminato.'
-    };
+    sheet.deleteRow(foundRow);
+    SpreadsheetApp.flush();
   } finally {
     lock.releaseLock();
   }
+
+  const all = readMovementsFromSheet_(sheet, tz);
+  return {
+    ok: true,
+    message: 'Movimento eliminato.',
+    daily: buildDailyPayload_(all, viewDate)
+  };
+}
+
+/* =============================================================================
+ * SETUP AUTOMATICO DEI FOGLI
+ * ========================================================================== */
+
+function ensureMovimentiSheet_(ss) {
+  let sheet = ss.getSheetByName(CONFIG.SHEET_MOVIMENTI);
+  let createdNew = false;
+
+  if (!sheet) {
+    const sheets = ss.getSheets();
+    if (sheets.length === 1 && sheets[0].getLastRow() === 0) {
+      sheet = sheets[0];
+      sheet.setName(CONFIG.SHEET_MOVIMENTI);
+    } else {
+      sheet = ss.insertSheet(CONFIG.SHEET_MOVIMENTI);
+    }
+    createdNew = true;
+    try {
+      ss.setSpreadsheetTimeZone(CONFIG.TIMEZONE);
+    } catch (e) { /* ignora se non consentito */ }
+  }
+
+  const lastRow = sheet.getLastRow();
+  if (lastRow === 0) {
+    formatMovimentiSheet_(sheet);
+    createdNew = true;
+  } else {
+    const firstHeader = String(sheet.getRange(1, 1).getValue() || '').trim();
+    if (firstHeader === 'ID') {
+      throw new Error(
+        'Questo foglio utilizza ancora la vecchia struttura con colonna "ID". ' +
+        'Crea un nuovo foglio Google vuoto (consigliato) oppure rinomina la vecchia scheda "Movimenti" prima di proseguire.'
+      );
+    }
+  }
+
+  if (createdNew) {
+    ensureRiepilogoSheet_(ss, false);
+  }
+
+  return sheet;
+}
+
+function formatMovimentiSheet_(sheet) {
+  const headerRange = sheet.getRange(1, 1, 1, MOVIMENTI_HEADERS.length);
+  headerRange.setValues([MOVIMENTI_HEADERS]);
+  headerRange
+    .setFontWeight('bold')
+    .setBackground('#0f172a')
+    .setFontColor('#ffffff')
+    .setVerticalAlignment('middle');
+  sheet.setRowHeight(1, 28);
+  sheet.setFrozenRows(1);
+
+  const widths = [115, 220, 290, 130, 100, 120];
+  widths.forEach(function (w, idx) {
+    sheet.setColumnWidth(idx + 1, w);
+  });
+
+  const maxRows = Math.max(sheet.getMaxRows(), 1000);
+  if (sheet.getMaxRows() < maxRows) {
+    sheet.insertRowsAfter(sheet.getMaxRows(), maxRows - sheet.getMaxRows());
+  }
+  sheet.getRange(2, 1, maxRows - 1, 1).setNumberFormat('yyyy-mm-dd');
+  sheet.getRange(2, 6, maxRows - 1, 1).setNumberFormat('#,##0.00 €');
+
+  const metodoRule = SpreadsheetApp.newDataValidation()
+    .requireValueInList(CONFIG.METODI, true)
+    .setAllowInvalid(false)
+    .build();
+  const tipoRule = SpreadsheetApp.newDataValidation()
+    .requireValueInList(CONFIG.TIPI, true)
+    .setAllowInvalid(false)
+    .build();
+
+  sheet.getRange(2, 4, maxRows - 1, 1).setDataValidation(metodoRule);
+  sheet.getRange(2, 5, maxRows - 1, 1).setDataValidation(tipoRule);
+}
+
+function ensureRiepilogoSheet_(ss, forceRebuild) {
+  let sheet = ss.getSheetByName(CONFIG.SHEET_RIEPILOGO);
+  if (sheet && !forceRebuild) return sheet;
+
+  if (!sheet) {
+    sheet = ss.insertSheet(CONFIG.SHEET_RIEPILOGO);
+  } else {
+    sheet.clear();
+  }
+
+  const metodi = CONFIG.METODI;
+  const totalCols = 4 + metodi.length;
+  const currentYear = parseInt(Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyy'), 10);
+
+  sheet.getRange(1, 1, 1, totalCols).merge()
+    .setValue('RIEPILOGO MENSILE CASSA - ' + CONFIG.NOME_ATTIVITA.toUpperCase())
+    .setFontWeight('bold')
+    .setFontSize(13)
+    .setBackground('#0f172a')
+    .setFontColor('#ffffff')
+    .setHorizontalAlignment('center')
+    .setVerticalAlignment('middle');
+  sheet.setRowHeight(1, 32);
+
+  sheet.getRange('A2').setValue('Anno:').setFontWeight('bold').setHorizontalAlignment('right');
+  sheet.getRange('B2').setValue(currentYear)
+    .setFontWeight('bold')
+    .setBackground('#dbeafe')
+    .setHorizontalAlignment('center');
+
+  const headers = ['Mese', 'Entrate Totali', 'Uscite Totali', 'Saldo Netto'].concat(
+    metodi.map(function (m) { return m + ' (Saldo)'; })
+  );
+  sheet.getRange(4, 1, 1, totalCols)
+    .setValues([headers])
+    .setFontWeight('bold')
+    .setBackground('#e2e8f0')
+    .setFontColor('#0f172a')
+    .setHorizontalAlignment('center');
+  sheet.setRowHeight(4, 26);
+
+  const mesi = [
+    'Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno',
+    'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'
+  ];
+  const mSheet = "'" + CONFIG.SHEET_MOVIMENTI + "'";
+  const dataRows = [];
+
+  for (let i = 0; i < 12; i++) {
+    const m = i + 1;
+    const r = 5 + i;
+    const startDt = 'DATE($B$2,' + m + ',1)';
+    const endDt = 'EOMONTH(DATE($B$2,' + m + ',1),0)';
+
+    const fIn = '=SUMIFS(' + mSheet + '!$F$2:$F,' + mSheet + '!$E$2:$E,"Entrata",' + mSheet + '!$A$2:$A,">="&' + startDt + ',' + mSheet + '!$A$2:$A,"<="&' + endDt + ')';
+    const fOut = '=SUMIFS(' + mSheet + '!$F$2:$F,' + mSheet + '!$E$2:$E,"Uscita",' + mSheet + '!$A$2:$A,">="&' + startDt + ',' + mSheet + '!$A$2:$A,"<="&' + endDt + ')';
+    const fNet = '=B' + r + '-C' + r;
+
+    const row = [mesi[i], fIn, fOut, fNet];
+    metodi.forEach(function (met) {
+      const fMet =
+        '=SUMIFS(' + mSheet + '!$F$2:$F,' + mSheet + '!$E$2:$E,"Entrata",' + mSheet + '!$D$2:$D,"' + met + '",' + mSheet + '!$A$2:$A,">="&' + startDt + ',' + mSheet + '!$A$2:$A,"<="&' + endDt + ')' +
+        '-SUMIFS(' + mSheet + '!$F$2:$F,' + mSheet + '!$E$2:$E,"Uscita",' + mSheet + '!$D$2:$D,"' + met + '",' + mSheet + '!$A$2:$A,">="&' + startDt + ',' + mSheet + '!$A$2:$A,"<="&' + endDt + ')';
+      row.push(fMet);
+    });
+    dataRows.push(row);
+  }
+
+  sheet.getRange(5, 1, 12, totalCols).setValues(dataRows);
+
+  const totRow = ['TOTALE ANNO'];
+  for (let c = 2; c <= totalCols; c++) {
+    const colLetter = columnIndexToLetter_(c);
+    totRow.push('=SUM(' + colLetter + '5:' + colLetter + '16)');
+  }
+  sheet.getRange(17, 1, 1, totalCols)
+    .setValues([totRow])
+    .setFontWeight('bold')
+    .setBackground('#f1f5f9')
+    .setBorder(true, false, true, false, false, false, '#0f172a', SpreadsheetApp.BorderStyle.SOLID);
+
+  sheet.getRange(5, 2, 13, totalCols - 1).setNumberFormat('#,##0.00 €');
+  sheet.setColumnWidth(1, 120);
+  for (let c = 2; c <= totalCols; c++) {
+    sheet.setColumnWidth(c, 135);
+  }
+  sheet.setFrozenRows(4);
+
+  return sheet;
 }
 
 /* =============================================================================
@@ -483,76 +507,72 @@ function getSpreadsheet_() {
   throw new Error('Foglio Google non collegato. Apri Estensioni -> Apps Script dal foglio oppure imposta CONFIG.SPREADSHEET_ID.');
 }
 
-function getTimezone_() {
+function getTimezone_(ss) {
   try {
-    return getSpreadsheet_().getSpreadsheetTimeZone() || CONFIG.TIMEZONE;
+    return (ss || getSpreadsheet_()).getSpreadsheetTimeZone() || CONFIG.TIMEZONE;
   } catch (e) {
     return CONFIG.TIMEZONE;
   }
 }
 
-function getMovimentiSheet_() {
-  const ss = getSpreadsheet_();
-  let sheet = ss.getSheetByName(CONFIG.SHEET_MOVIMENTI);
-  if (!sheet) {
-    sheet = ss.insertSheet(CONFIG.SHEET_MOVIMENTI);
-    sheet.getRange(1, 1, 1, MOVIMENTI_HEADERS.length).setValues([MOVIMENTI_HEADERS]);
-    sheet.setFrozenRows(1);
-  }
-  return sheet;
-}
-
-function readAllMovements_(tz) {
-  const sheet = getMovimentiSheet_();
+function readMovementsFromSheet_(sheet, tz) {
   const lastRow = sheet.getLastRow();
   if (lastRow < 2) return [];
 
   const values = sheet.getRange(2, 1, lastRow - 1, MOVIMENTI_HEADERS.length).getValues();
-  const results = [];
+  const out = [];
 
   for (let i = 0; i < values.length; i++) {
     const r = values[i];
-    const id = String(r[0] || '').trim();
-    const tipo = String(r[3] || '').trim();
-    const descrizione = String(r[5] || '').trim();
-    if (!id && !tipo && !descrizione) continue;
+    const data = formatSheetDate_(r[0], tz);
+    const nominativo = String(r[1] || '').trim();
+    const oggetto = String(r[2] || '').trim();
+    const modalita = String(r[3] || '').trim();
+    const tipo = String(r[4] || '').trim();
+    const importoNum = parseAmount_(r[5]);
 
-    const dataFormatted = formatSheetDate_(r[1], tz);
-    const oraFormatted = formatSheetTime_(r[2], tz);
-    const importoNum = parseAmount_(r[8]);
+    if (!data && !nominativo && !oggetto && !tipo) continue;
 
-    results.push({
-      id: id,
-      data: dataFormatted,
-      ora: oraFormatted,
+    out.push({
+      row: i + 2,
+      data: data,
+      nominativo: nominativo,
+      oggetto: oggetto,
+      modalita: modalita,
       tipo: tipo,
-      categoria: String(r[4] || '').trim(),
-      descrizione: descrizione,
-      soggetto: String(r[6] || '').trim(),
-      metodo: String(r[7] || '').trim(),
-      importo: isNaN(importoNum) ? 0 : round2_(importoNum),
-      riferimento: String(r[9] || '').trim(),
-      operatore: String(r[10] || '').trim(),
-      note: String(r[11] || '').trim(),
-      timestamp: formatSheetTimestamp_(r[12], tz)
+      importo: isNaN(importoNum) ? 0 : round2_(importoNum)
     });
   }
 
-  return results;
+  return out;
 }
 
-function buildSummary_(items, metodiConfig) {
+function buildDailyPayload_(all, targetDate) {
+  const items = all.filter(function (m) {
+    return m.data === targetDate;
+  });
+  items.sort(function (a, b) {
+    return b.row - a.row;
+  });
+  return {
+    date: targetDate,
+    movements: items,
+    summary: buildSummary_(items)
+  };
+}
+
+function buildSummary_(items) {
   let entrate = 0;
   let uscite = 0;
   const byMethod = {};
 
-  (metodiConfig || DEFAULT_CONFIG.metodi).forEach(function (met) {
+  CONFIG.METODI.forEach(function (met) {
     byMethod[met] = { entrate: 0, uscite: 0, saldo: 0, count: 0 };
   });
 
   items.forEach(function (m) {
     const val = Number(m.importo) || 0;
-    const met = m.metodo || 'Altro';
+    const met = m.modalita || 'Altro';
     if (!byMethod[met]) {
       byMethod[met] = { entrate: 0, uscite: 0, saldo: 0, count: 0 };
     }
@@ -585,7 +605,29 @@ function buildSummary_(items, metodiConfig) {
   };
 }
 
-function validatePayload_(payload, cfg) {
+function extractSuggestions_(all, maxCount) {
+  const nominativi = [];
+  const oggetti = [];
+  const seenNom = {};
+  const seenOgg = {};
+
+  for (let i = all.length - 1; i >= 0; i--) {
+    const m = all[i];
+    if (m.nominativo && !seenNom[m.nominativo.toLowerCase()] && nominativi.length < maxCount) {
+      seenNom[m.nominativo.toLowerCase()] = true;
+      nominativi.push(m.nominativo);
+    }
+    if (m.oggetto && !seenOgg[m.oggetto.toLowerCase()] && oggetti.length < maxCount) {
+      seenOgg[m.oggetto.toLowerCase()] = true;
+      oggetti.push(m.oggetto);
+    }
+    if (nominativi.length >= maxCount && oggetti.length >= maxCount) break;
+  }
+
+  return { nominativi: nominativi, oggetti: oggetti };
+}
+
+function validatePayload_(payload) {
   if (!payload || typeof payload !== 'object') {
     throw new Error('Dati del movimento non validi.');
   }
@@ -595,32 +637,24 @@ function validatePayload_(payload, cfg) {
     throw new Error('Data non valida (formato richiesto: AAAA-MM-GG).');
   }
 
-  let ora = String(payload.ora || '').trim();
-  if (!ora) {
-    ora = Utilities.formatDate(new Date(), cfg.timezone, 'HH:mm');
+  const nominativo = String(payload.nominativo || '').trim();
+  if (!nominativo) {
+    throw new Error('Inserisci il nominativo.');
   }
-  if (!/^\d{2}:\d{2}$/.test(ora)) {
-    throw new Error('Ora non valida (formato richiesto: HH:MM).');
+
+  const oggetto = String(payload.oggetto || '').trim();
+  if (!oggetto) {
+    throw new Error('Inserisci l\'oggetto della transazione.');
+  }
+
+  const modalita = String(payload.modalita || '').trim();
+  if (CONFIG.METODI.indexOf(modalita) === -1) {
+    throw new Error('Modalità di pagamento non valida (attesa: ' + CONFIG.METODI.join(', ') + ').');
   }
 
   const tipo = String(payload.tipo || '').trim();
-  if (cfg.tipi.indexOf(tipo) === -1) {
-    throw new Error('Tipo movimento non valido (atteso: ' + cfg.tipi.join(' / ') + ').');
-  }
-
-  const categoria = String(payload.categoria || '').trim();
-  if (!categoria) {
-    throw new Error('Seleziona una categoria.');
-  }
-
-  const descrizione = String(payload.descrizione || '').trim();
-  if (!descrizione) {
-    throw new Error('Inserisci una descrizione del movimento.');
-  }
-
-  const metodo = String(payload.metodo || '').trim();
-  if (cfg.metodi.indexOf(metodo) === -1) {
-    throw new Error('Metodo di pagamento non valido (atteso: ' + cfg.metodi.join(', ') + ').');
+  if (CONFIG.TIPI.indexOf(tipo) === -1) {
+    throw new Error('Tipo movimento non valido (atteso: ' + CONFIG.TIPI.join(' / ') + ').');
   }
 
   const importo = parseAmount_(payload.importo);
@@ -630,50 +664,70 @@ function validatePayload_(payload, cfg) {
 
   return {
     data: data,
-    ora: ora,
+    nominativo: nominativo,
+    oggetto: oggetto,
+    modalita: modalita,
     tipo: tipo,
-    categoria: categoria,
-    descrizione: descrizione,
-    soggetto: String(payload.soggetto || '').trim(),
-    metodo: metodo,
-    importo: round2_(importo),
-    riferimento: String(payload.riferimento || '').trim(),
-    operatore: String(payload.operatore || '').trim(),
-    note: String(payload.note || '').trim()
+    importo: round2_(importo)
   };
 }
 
-function generateUniqueId_(sheet, dateStr) {
-  const prefix = 'MOV-' + dateStr.replace(/-/g, '') + '-';
-  const lastRow = sheet.getLastRow();
-  let maxSeq = 0;
+function validateSnapshot_(snap) {
+  if (!snap || typeof snap !== 'object') {
+    throw new Error('Dati originali del movimento mancanti.');
+  }
+  const imp = parseAmount_(snap.importo);
+  return {
+    data: String(snap.data || '').trim(),
+    nominativo: String(snap.nominativo || '').trim(),
+    oggetto: String(snap.oggetto || '').trim(),
+    modalita: String(snap.modalita || '').trim(),
+    tipo: String(snap.tipo || '').trim(),
+    importo: isNaN(imp) ? 0 : round2_(imp)
+  };
+}
 
-  if (lastRow >= 2) {
-    const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
-    for (let i = 0; i < ids.length; i++) {
-      const id = String(ids[i][0] || '').trim();
-      if (id.indexOf(prefix) === 0) {
-        const suffix = parseInt(id.substring(prefix.length), 10);
-        if (!isNaN(suffix) && suffix > maxSeq) {
-          maxSeq = suffix;
-        }
-      }
+function findRowBySnapshot_(sheet, expectedRow, original, tz) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return -1;
+
+  if (!isNaN(expectedRow) && expectedRow >= 2 && expectedRow <= lastRow) {
+    const vals = sheet.getRange(expectedRow, 1, 1, MOVIMENTI_HEADERS.length).getValues()[0];
+    if (snapshotsMatch_(normalizeRow_(vals, tz), original)) {
+      return expectedRow;
     }
   }
 
-  return prefix + String(maxSeq + 1).padStart(3, '0');
-}
-
-function findRowById_(sheet, targetId) {
-  const lastRow = sheet.getLastRow();
-  if (lastRow < 2) return -1;
-  const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
-  for (let i = 0; i < ids.length; i++) {
-    if (String(ids[i][0] || '').trim() === targetId) {
+  const allVals = sheet.getRange(2, 1, lastRow - 1, MOVIMENTI_HEADERS.length).getValues();
+  for (let i = allVals.length - 1; i >= 0; i--) {
+    if (snapshotsMatch_(normalizeRow_(allVals[i], tz), original)) {
       return i + 2;
     }
   }
   return -1;
+}
+
+function normalizeRow_(vals, tz) {
+  const imp = parseAmount_(vals[5]);
+  return {
+    data: formatSheetDate_(vals[0], tz),
+    nominativo: String(vals[1] || '').trim(),
+    oggetto: String(vals[2] || '').trim(),
+    modalita: String(vals[3] || '').trim(),
+    tipo: String(vals[4] || '').trim(),
+    importo: isNaN(imp) ? 0 : round2_(imp)
+  };
+}
+
+function snapshotsMatch_(a, b) {
+  return (
+    a.data === b.data &&
+    a.nominativo === b.nominativo &&
+    a.oggetto === b.oggetto &&
+    a.modalita === b.modalita &&
+    a.tipo === b.tipo &&
+    Math.abs((Number(a.importo) || 0) - (Number(b.importo) || 0)) < 0.005
+  );
 }
 
 function isValidIsoDate_(str) {
@@ -685,7 +739,6 @@ function isValidIsoDate_(str) {
 
 function isoToSheetDate_(isoStr) {
   const parts = isoStr.split('-').map(Number);
-  // Ore 12:00 evita slittamenti di giorno legati al cambio ora legale/solare
   return new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0);
 }
 
@@ -700,30 +753,10 @@ function formatSheetDate_(val, tz) {
   return '';
 }
 
-function formatSheetTime_(val, tz) {
-  if (val instanceof Date && !isNaN(val.getTime())) {
-    return Utilities.formatDate(val, tz, 'HH:mm');
-  }
-  const s = String(val || '').trim();
-  const match = s.match(/(\d{1,2}):(\d{2})/);
-  if (match) {
-    return String(match[1]).padStart(2, '0') + ':' + match[2];
-  }
-  return '';
-}
-
-function formatSheetTimestamp_(val, tz) {
-  if (val instanceof Date && !isNaN(val.getTime())) {
-    return Utilities.formatDate(val, tz, "yyyy-MM-dd'T'HH:mm:ss");
-  }
-  return String(val || '').trim();
-}
-
 function parseAmount_(raw) {
   if (typeof raw === 'number') return raw;
   let s = String(raw || '').trim().replace(/[€\s]/g, '');
   if (!s) return NaN;
-  // Gestisce formati sia italiani (1.234,56) sia inglesi (1,234.56 o 1234.56)
   if (s.indexOf(',') !== -1 && s.indexOf('.') !== -1) {
     if (s.lastIndexOf(',') > s.lastIndexOf('.')) {
       s = s.replace(/\./g, '').replace(',', '.');
@@ -749,15 +782,13 @@ function round2_(n) {
   return Math.round((Number(n) || 0) * 100) / 100;
 }
 
-function uniqueNonEmpty_(arr) {
-  const out = [];
-  const seen = {};
-  arr.forEach(function (item) {
-    const v = String(item || '').trim();
-    if (v && !seen[v]) {
-      seen[v] = true;
-      out.push(v);
-    }
-  });
-  return out;
+function columnIndexToLetter_(col) {
+  let letter = '';
+  let temp = col;
+  while (temp > 0) {
+    const rem = (temp - 1) % 26;
+    letter = String.fromCharCode(65 + rem) + letter;
+    temp = Math.floor((temp - 1) / 26);
+  }
+  return letter;
 }

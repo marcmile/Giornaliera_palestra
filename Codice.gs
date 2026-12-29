@@ -1,23 +1,29 @@
 /**
  * =============================================================================
- * REGISTRO CASSA SEMPLIFICATO - BACKEND GOOGLE APPS SCRIPT (registro_cassa_code.js)
+ * REGISTRO CASSA + MAGAZZINO CAPI - BACKEND GOOGLE APPS SCRIPT (codice.gs)
  * =============================================================================
- * Versione snellita senza codici ID, categorie, operatori o campi superflui.
- * Colonne del foglio "Movimenti":
+ * Foglio "Movimenti" (invariato):
  *   A: Data | B: Nominativo | C: Oggetto | D: Modalità | E: Tipo | F: Importo
  *
- * INSTALLAZIONE RAPIDA (CONSIGLIATO: PARTIRE DA UN NUOVO FOGLIO GOOGLE VUOTO):
- * 1. Crea un nuovo foglio Google (es. "Registro Cassa - Database").
- * 2. Vai su Estensioni -> Apps Script.
- * 3. Sostituisci il contenuto di Codice.gs con il contenuto di questo file.
- * 4. Crea un file HTML chiamato esattamente "index" e incolla registro_cassa_index.html.
- * 5. Salva e clicca su Deploy -> Nuovo deployment -> App web:
- *    - Esegui come: Io (account proprietario del foglio)
- *    - Chi può accedere: Gli utenti autorizzati (es. staff / account Google)
+ * Foglio "Riepilogo_Mensile" (invariato):
+ *   Riepilogo automatico mensile e per modalità di pagamento.
  *
- * Al primo avvio (oppure dal menu "Gestione Cassa -> Inizializza fogli")
- * lo script crea e formatta automaticamente i fogli "Movimenti" e
- * "Riepilogo_Mensile" con formule, menu a tendina e formattazione valuta/data.
+ * Foglio "Magazzino_Capi" (nuovo - database giacenze):
+ *   A: Tipologia | B: Colore | C: Taglia | D: Pezzi | E: Valore Unitario (€)
+ *   F: Valore Totale (€) [formula] | G: Ultimo Aggiornamento
+ *
+ * INSTALLAZIONE / AGGIORNAMENTO:
+ * 1. Apri il foglio Google già in uso (oppure un nuovo foglio vuoto).
+ * 2. Vai su Estensioni -> Apps Script.
+ * 3. Sostituisci il contenuto di Codice.gs con questo file "codice.gs".
+ * 4. Sostituisci il contenuto del file HTML "index" con questo file "index.html".
+ *    (Il nome del file HTML in Apps Script deve corrispondere a doGet(): "index").
+ * 5. Salva e aggiorna il deployment: Deploy -> Gestisci deployment -> Modifica
+ *    -> Nuova versione -> Deploy (oppure Nuovo deployment -> App web).
+ *
+ * I fogli "Movimenti" e "Riepilogo_Mensile" esistenti NON vengono alterati.
+ * Il foglio "Magazzino_Capi" viene creato automaticamente al primo avvio
+ * (o dal menu "Gestione Cassa -> Inizializza / Ripara foglio Magazzino_Capi").
  */
 
 const CONFIG = {
@@ -26,16 +32,23 @@ const CONFIG = {
   SPREADSHEET_ID: '',
   SHEET_MOVIMENTI: 'Movimenti',
   SHEET_RIEPILOGO: 'Riepilogo_Mensile',
+  SHEET_MAGAZZINO: 'Magazzino_Capi',
   TIMEZONE: 'Europe/Rome',
   NOME_ATTIVITA: 'La Mia Palestra',
   METODI: ['Contanti', 'Carta', 'Bonifico', 'Fattura'],
   TIPI: ['Entrata', 'Uscita'],
   DEFAULT_SEARCH_LIMIT: 200,
-  MAX_SUGGESTIONS: 150
+  MAX_SUGGESTIONS: 150,
+  LOW_STOCK_THRESHOLD: 2,
+  DEFAULT_TAGLIE: ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Unica']
 };
 
 const MOVIMENTI_HEADERS = [
   'Data', 'Nominativo', 'Oggetto', 'Modalità', 'Tipo', 'Importo'
+];
+
+const MAGAZZINO_HEADERS = [
+  'Tipologia', 'Colore', 'Taglia', 'Pezzi', 'Valore Unitario (€)', 'Valore Totale (€)', 'Ultimo Aggiornamento'
 ];
 
 /* =============================================================================
@@ -52,7 +65,8 @@ function doGet() {
 function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('Gestione Cassa')
-    .addItem('Inizializza fogli (Movimenti + Riepilogo)', 'menuSetupSheets')
+    .addItem('Inizializza fogli (Movimenti + Riepilogo + Magazzino)', 'menuSetupSheets')
+    .addItem('Inizializza / Ripara foglio Magazzino_Capi', 'menuSetupMagazzinoSheet')
     .addItem('Cambia anno Riepilogo Mensile', 'menuChangeSummaryYear')
     .addItem('Info deployment Web App', 'menuShowDeployInfo')
     .addToUi();
@@ -64,13 +78,29 @@ function menuSetupSheets() {
     const ss = getSpreadsheet_();
     ensureMovimentiSheet_(ss);
     ensureRiepilogoSheet_(ss, true);
+    ensureMagazzinoSheet_(ss);
     ui.alert(
       'Setup completato',
-      'I fogli "' + CONFIG.SHEET_MOVIMENTI + '" e "' + CONFIG.SHEET_RIEPILOGO + '" sono pronti con intestazioni, formattazione e formule aggiornate.',
+      'I fogli "' + CONFIG.SHEET_MOVIMENTI + '", "' + CONFIG.SHEET_RIEPILOGO + '" e "' + CONFIG.SHEET_MAGAZZINO + '" sono pronti con intestazioni, formattazione e formule aggiornate.',
       ui.ButtonSet.OK
     );
   } catch (err) {
     ui.alert('Errore durante il setup', err.message || String(err), ui.ButtonSet.OK);
+  }
+}
+
+function menuSetupMagazzinoSheet() {
+  const ui = SpreadsheetApp.getUi();
+  try {
+    const ss = getSpreadsheet_();
+    ensureMagazzinoSheet_(ss);
+    ui.alert(
+      'Magazzino pronto',
+      'Il foglio "' + CONFIG.SHEET_MAGAZZINO + '" è pronto. I fogli "' + CONFIG.SHEET_MOVIMENTI + '" e "' + CONFIG.SHEET_RIEPILOGO + '" non sono stati modificati.',
+      ui.ButtonSet.OK
+    );
+  } catch (err) {
+    ui.alert('Errore durante setup Magazzino', err.message || String(err), ui.ButtonSet.OK);
   }
 }
 
@@ -100,35 +130,41 @@ function menuShowDeployInfo() {
     '1. Vai su Deploy -> Gestisci deployment (o Nuovo deployment -> App web)\n' +
     '2. Imposta "Esegui come: Io"\n' +
     '3. Imposta chi può accedere (es. solo account Google autorizzati)\n' +
-    '4. Condividi l\'URL con chi inserisce i movimenti.',
+    '4. Condividi l\'URL con chi inserisce i movimenti o gestisce il magazzino.',
     ui.ButtonSet.OK
   );
 }
 
 /* =============================================================================
- * API CHIAMATE DAL FRONTEND (google.script.run)
+ * API CHIAMATE DAL FRONTEND - CASSA (INVARIATE)
  * ========================================================================== */
 
 /**
- * Unica chiamata iniziale: legge il foglio una sola volta e restituisce
- * configurazione, data odierna, movimenti del giorno e suggerimenti autocomplete.
+ * Unica chiamata iniziale: legge i fogli una sola volta e restituisce
+ * configurazione, data odierna, movimenti del giorno, suggerimenti autocomplete
+ * e stato attuale del magazzino capi.
  */
 function getInitialPayload() {
   const ss = getSpreadsheet_();
   const tz = getTimezone_(ss);
   const sheet = ensureMovimentiSheet_(ss);
+  const magSheet = ensureMagazzinoSheet_(ss);
   const today = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
   const all = readMovementsFromSheet_(sheet, tz);
+  const invItems = readInventoryFromSheet_(magSheet, tz);
 
   return {
     config: {
       nomeAttivita: CONFIG.NOME_ATTIVITA,
       metodi: CONFIG.METODI.slice(),
-      tipi: CONFIG.TIPI.slice()
+      tipi: CONFIG.TIPI.slice(),
+      lowStockThreshold: CONFIG.LOW_STOCK_THRESHOLD,
+      defaultTaglie: CONFIG.DEFAULT_TAGLIE.slice()
     },
     today: today,
     daily: buildDailyPayload_(all, today),
-    suggestions: extractSuggestions_(all, CONFIG.MAX_SUGGESTIONS)
+    suggestions: extractSuggestions_(all, CONFIG.MAX_SUGGESTIONS),
+    inventory: buildInventoryPayload_(invItems)
   };
 }
 
@@ -325,6 +361,222 @@ function deleteMovement(payload) {
 }
 
 /* =============================================================================
+ * API CHIAMATE DAL FRONTEND - MAGAZZINO CAPI (NUOVO)
+ * ========================================================================== */
+
+/**
+ * Restituisce tutte le giacenze del foglio Magazzino_Capi, riepiloghi e suggerimenti.
+ */
+function getInventory() {
+  const ss = getSpreadsheet_();
+  const tz = getTimezone_(ss);
+  const sheet = ensureMagazzinoSheet_(ss);
+  const items = readInventoryFromSheet_(sheet, tz);
+  return buildInventoryPayload_(items);
+}
+
+/**
+ * Inserisce un nuovo capo oppure aggiorna la giacenza di una variante già esistente
+ * (chiave univoca: Tipologia + Colore + Taglia, case-insensitive).
+ * Modalità supportate:
+ *   - 'add'    : carica (+pezzi). Se esiste già, somma i pezzi.
+ *   - 'remove' : scarica (-pezzi). Non permette di scendere sotto 0.
+ *   - 'set'    : imposta la giacenza esatta (=pezzi, anche 0).
+ */
+function saveInventoryItem(payload) {
+  const ss = getSpreadsheet_();
+  const tz = getTimezone_(ss);
+  const clean = validateInventoryPayload_(payload);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  let sheet;
+  let message = '';
+
+  try {
+    sheet = ensureMagazzinoSheet_(ss);
+    const existingList = readInventoryFromSheet_(sheet, tz);
+    const targetKey = buildSkuKey_(clean.tipologia, clean.colore, clean.taglia);
+    const match = existingList.find(function (item) {
+      return buildSkuKey_(item.tipologia, item.colore, item.taglia) === targetKey;
+    });
+    const now = new Date();
+
+    if (match) {
+      let newQty = match.pezzi;
+      if (clean.mode === 'add') {
+        newQty = match.pezzi + clean.pezzi;
+        message = 'Caricati +' + clean.pezzi + ' pz su ' + match.tipologia + ' ' + match.colore + ' (' + match.taglia + '). Nuova giacenza: ' + newQty + ' pz.';
+      } else if (clean.mode === 'remove') {
+        newQty = match.pezzi - clean.pezzi;
+        if (newQty < 0) {
+          throw new Error('Giacenza insufficiente per ' + match.tipologia + ' ' + match.colore + ' (' + match.taglia + '): disponibili ' + match.pezzi + ' pz.');
+        }
+        message = 'Scaricati −' + clean.pezzi + ' pz da ' + match.tipologia + ' ' + match.colore + ' (' + match.taglia + '). Nuova giacenza: ' + newQty + ' pz.';
+      } else {
+        newQty = clean.pezzi;
+        message = 'Giacenza impostata a ' + newQty + ' pz per ' + match.tipologia + ' ' + match.colore + ' (' + match.taglia + ').';
+      }
+
+      const newValUnit = clean.valoreFornito ? clean.valoreUnitario : match.valoreUnitario;
+      writeInventoryRow_(sheet, match.row, match.tipologia, match.colore, match.taglia, newQty, newValUnit, now);
+    } else {
+      if (clean.mode === 'remove') {
+        throw new Error('Capo non trovato in magazzino (' + clean.tipologia + ' · ' + clean.colore + ' · ' + clean.taglia + '). Impossibile scaricare pezzi.');
+      }
+      const targetRow = Math.max(sheet.getLastRow() + 1, 2);
+      const valUnit = clean.valoreFornito ? clean.valoreUnitario : 0;
+      writeInventoryRow_(sheet, targetRow, clean.tipologia, clean.colore, clean.taglia, clean.pezzi, valUnit, now);
+      message = 'Nuovo capo aggiunto: ' + clean.tipologia + ' ' + clean.colore + ' (' + clean.taglia + ') — ' + clean.pezzi + ' pz.';
+    }
+
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
+
+  const updated = readInventoryFromSheet_(sheet, tz);
+  return {
+    ok: true,
+    message: message,
+    inventory: buildInventoryPayload_(updated)
+  };
+}
+
+/**
+ * Variazione rapida di giacenza (+1 / -1 o delta arbitrario) sulla singola riga.
+ */
+function adjustInventoryQty(payload) {
+  const ss = getSpreadsheet_();
+  const tz = getTimezone_(ss);
+  const expectedRow = parseInt(payload && payload.row, 10);
+  const original = validateInventorySnapshot_(payload && payload.original);
+  const delta = parseInt(payload && payload.delta, 10);
+
+  if (isNaN(delta) || delta === 0) {
+    throw new Error('Variazione quantità non valida.');
+  }
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  let sheet;
+  let newQty = 0;
+
+  try {
+    sheet = ensureMagazzinoSheet_(ss);
+    const foundRow = findInventoryRowBySnapshot_(sheet, expectedRow, original);
+    if (foundRow === -1) {
+      throw new Error('Capo non trovato (potrebbe essere stato modificato o eliminato da un altro utente). Aggiorna la vista.');
+    }
+
+    const currentQty = parseIntQty_(sheet.getRange(foundRow, 4).getValue());
+    newQty = currentQty + delta;
+    if (newQty < 0) {
+      throw new Error('Giacenza già a 0: impossibile scendere sotto zero.');
+    }
+
+    const now = new Date();
+    sheet.getRange(foundRow, 4).setValue(newQty).setNumberFormat('#,##0');
+    sheet.getRange(foundRow, 6)
+      .setFormula('=IF(OR(D' + foundRow + '="",E' + foundRow + '=""),0,D' + foundRow + '*E' + foundRow + ')')
+      .setNumberFormat('#,##0.00 €');
+    sheet.getRange(foundRow, 7).setValue(now).setNumberFormat('yyyy-mm-dd hh:mm');
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
+
+  const updated = readInventoryFromSheet_(sheet, tz);
+  const sign = delta > 0 ? '+' : '−';
+  return {
+    ok: true,
+    message: original.tipologia + ' ' + original.colore + ' (' + original.taglia + '): ' + sign + Math.abs(delta) + ' pz → ' + newQty + ' pz.',
+    inventory: buildInventoryPayload_(updated)
+  };
+}
+
+/**
+ * Aggiorna completamente una riga esistente del magazzino (anagrafica, giacenza, valore).
+ */
+function updateInventoryItem(payload) {
+  const ss = getSpreadsheet_();
+  const tz = getTimezone_(ss);
+  const expectedRow = parseInt(payload && payload.row, 10);
+  const original = validateInventorySnapshot_(payload && payload.original);
+  const clean = validateInventoryPayload_(Object.assign({}, payload, { mode: 'set' }));
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  let sheet;
+
+  try {
+    sheet = ensureMagazzinoSheet_(ss);
+    const foundRow = findInventoryRowBySnapshot_(sheet, expectedRow, original);
+    if (foundRow === -1) {
+      throw new Error('Capo non trovato (potrebbe essere stato modificato o eliminato da un altro utente). Aggiorna la vista.');
+    }
+
+    // Impedisce di creare un duplicato Tipologia + Colore + Taglia su un'altra riga
+    const existingList = readInventoryFromSheet_(sheet, tz);
+    const targetKey = buildSkuKey_(clean.tipologia, clean.colore, clean.taglia);
+    const duplicate = existingList.find(function (item) {
+      return item.row !== foundRow && buildSkuKey_(item.tipologia, item.colore, item.taglia) === targetKey;
+    });
+    if (duplicate) {
+      throw new Error(
+        'Esiste già la variante "' + duplicate.tipologia + ' · ' + duplicate.colore + ' · ' + duplicate.taglia +
+        '" alla riga ' + duplicate.row + ' (' + duplicate.pezzi + ' pz). Modifica quella riga oppure elimina il duplicato.'
+      );
+    }
+
+    const valUnit = clean.valoreFornito ? clean.valoreUnitario : 0;
+    writeInventoryRow_(sheet, foundRow, clean.tipologia, clean.colore, clean.taglia, clean.pezzi, valUnit, new Date());
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
+
+  const updated = readInventoryFromSheet_(sheet, tz);
+  return {
+    ok: true,
+    message: 'Capo aggiornato: ' + clean.tipologia + ' ' + clean.colore + ' (' + clean.taglia + ') — ' + clean.pezzi + ' pz.',
+    inventory: buildInventoryPayload_(updated)
+  };
+}
+
+/**
+ * Elimina definitivamente una variante dal magazzino capi.
+ */
+function deleteInventoryItem(payload) {
+  const ss = getSpreadsheet_();
+  const tz = getTimezone_(ss);
+  const expectedRow = parseInt(payload && payload.row, 10);
+  const original = validateInventorySnapshot_(payload && payload.original);
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  let sheet;
+
+  try {
+    sheet = ensureMagazzinoSheet_(ss);
+    const foundRow = findInventoryRowBySnapshot_(sheet, expectedRow, original);
+    if (foundRow === -1) {
+      throw new Error('Capo non trovato (potrebbe essere già stato eliminato). Aggiorna la vista.');
+    }
+    sheet.deleteRow(foundRow);
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
+
+  const updated = readInventoryFromSheet_(sheet, tz);
+  return {
+    ok: true,
+    message: 'Capo eliminato dal magazzino.',
+    inventory: buildInventoryPayload_(updated)
+  };
+}
+
+/* =============================================================================
  * SETUP AUTOMATICO DEI FOGLI
  * ========================================================================== */
 
@@ -494,8 +746,71 @@ function ensureRiepilogoSheet_(ss, forceRebuild) {
   return sheet;
 }
 
+function ensureMagazzinoSheet_(ss) {
+  let sheet = ss.getSheetByName(CONFIG.SHEET_MAGAZZINO);
+  if (!sheet) {
+    sheet = ss.insertSheet(CONFIG.SHEET_MAGAZZINO);
+  }
+  if (sheet.getLastRow() === 0) {
+    formatMagazzinoSheet_(sheet);
+  }
+  return sheet;
+}
+
+function formatMagazzinoSheet_(sheet) {
+  const headerRange = sheet.getRange(1, 1, 1, MAGAZZINO_HEADERS.length);
+  headerRange.setValues([MAGAZZINO_HEADERS]);
+  headerRange
+    .setFontWeight('bold')
+    .setBackground('#0f172a')
+    .setFontColor('#ffffff')
+    .setVerticalAlignment('middle');
+  sheet.setRowHeight(1, 28);
+  sheet.setFrozenRows(1);
+
+  const widths = [190, 145, 95, 90, 145, 145, 155];
+  widths.forEach(function (w, idx) {
+    sheet.setColumnWidth(idx + 1, w);
+  });
+
+  const maxRows = Math.max(sheet.getMaxRows(), 500);
+  if (sheet.getMaxRows() < maxRows) {
+    sheet.insertRowsAfter(sheet.getMaxRows(), maxRows - sheet.getMaxRows());
+  }
+
+  sheet.getRange(2, 1, maxRows - 1, 3).setNumberFormat('@');
+  sheet.getRange(2, 4, maxRows - 1, 1).setNumberFormat('#,##0');
+  sheet.getRange(2, 5, maxRows - 1, 2).setNumberFormat('#,##0.00 €');
+  sheet.getRange(2, 7, maxRows - 1, 1).setNumberFormat('yyyy-mm-dd hh:mm');
+
+  // Formattazione condizionale visiva nel foglio Google per esauriti / scorta bassa
+  const qtyRange = sheet.getRange(2, 4, maxRows - 1, 1);
+  const rules = [
+    SpreadsheetApp.newConditionalFormatRule()
+      .whenNumberEqualTo(0)
+      .setBackground('#fef2f2')
+      .setFontColor('#b91c1c')
+      .setRanges([qtyRange])
+      .build(),
+    SpreadsheetApp.newConditionalFormatRule()
+      .whenNumberBetween(1, CONFIG.LOW_STOCK_THRESHOLD)
+      .setBackground('#fffbeb')
+      .setFontColor('#92400e')
+      .setRanges([qtyRange])
+      .build()
+  ];
+  sheet.setConditionalFormatRules(rules);
+
+  const qtyValidation = SpreadsheetApp.newDataValidation()
+    .requireNumberGreaterThanOrEqualTo(0)
+    .setAllowInvalid(false)
+    .setHelpText('Inserisci una giacenza intera maggiore o uguale a 0.')
+    .build();
+  qtyRange.setDataValidation(qtyValidation);
+}
+
 /* =============================================================================
- * FUNZIONI HELPER INTERNE
+ * FUNZIONI HELPER INTERNE - CASSA
  * ========================================================================== */
 
 function getSpreadsheet_() {
@@ -730,6 +1045,287 @@ function snapshotsMatch_(a, b) {
   );
 }
 
+/* =============================================================================
+ * FUNZIONI HELPER INTERNE - MAGAZZINO CAPI
+ * ========================================================================== */
+
+function readInventoryFromSheet_(sheet, tz) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return [];
+
+  const values = sheet.getRange(2, 1, lastRow - 1, MAGAZZINO_HEADERS.length).getValues();
+  const out = [];
+
+  for (let i = 0; i < values.length; i++) {
+    const r = values[i];
+    const tipologia = String(r[0] || '').trim();
+    const colore = String(r[1] || '').trim();
+    const taglia = String(r[2] || '').trim();
+    const pezzi = parseIntQty_(r[3]);
+    const valUnitRaw = parseAmount_(r[4]);
+    const valoreUnitario = isNaN(valUnitRaw) || valUnitRaw < 0 ? 0 : round2_(valUnitRaw);
+    const updatedAt = formatSheetDateTime_(r[6], tz);
+
+    if (!tipologia && !colore && !taglia) continue;
+
+    out.push({
+      row: i + 2,
+      tipologia: tipologia,
+      colore: colore,
+      taglia: taglia,
+      pezzi: pezzi,
+      valoreUnitario: valoreUnitario,
+      valoreTotale: round2_(pezzi * valoreUnitario),
+      updatedAt: updatedAt
+    });
+  }
+
+  out.sort(compareInventoryItems_);
+  return out;
+}
+
+function writeInventoryRow_(sheet, rowIdx, tipologia, colore, taglia, pezzi, valoreUnitario, now) {
+  const rowVals = [[
+    escapeFormula_(tipologia),
+    escapeFormula_(colore),
+    escapeFormula_(taglia),
+    pezzi,
+    round2_(valoreUnitario),
+    '=IF(OR(D' + rowIdx + '="",E' + rowIdx + '=""),0,D' + rowIdx + '*E' + rowIdx + ')',
+    now
+  ]];
+  const range = sheet.getRange(rowIdx, 1, 1, MAGAZZINO_HEADERS.length);
+  range.setValues(rowVals);
+  range.setNumberFormats([['@', '@', '@', '#,##0', '#,##0.00 €', '#,##0.00 €', 'yyyy-mm-dd hh:mm']]);
+}
+
+function buildInventoryPayload_(items) {
+  let totalPieces = 0;
+  let totalValue = 0;
+  let outOfStock = 0;
+  let lowStock = 0;
+  let pricedVariants = 0;
+
+  const byTypeMap = {};
+  const tipologieSet = {};
+  const coloriSet = {};
+  const taglieSet = {};
+
+  items.forEach(function (item) {
+    totalPieces += item.pezzi;
+    totalValue += item.valoreTotale;
+    if (item.pezzi === 0) outOfStock += 1;
+    else if (item.pezzi <= CONFIG.LOW_STOCK_THRESHOLD) lowStock += 1;
+    if (item.valoreUnitario > 0) pricedVariants += 1;
+
+    const tKey = item.tipologia || 'Altro';
+    if (!byTypeMap[tKey]) {
+      byTypeMap[tKey] = { tipologia: tKey, varianti: 0, pezzi: 0, valoreTotale: 0, esauriti: 0 };
+    }
+    byTypeMap[tKey].varianti += 1;
+    byTypeMap[tKey].pezzi += item.pezzi;
+    byTypeMap[tKey].valoreTotale = round2_(byTypeMap[tKey].valoreTotale + item.valoreTotale);
+    if (item.pezzi === 0) byTypeMap[tKey].esauriti += 1;
+
+    if (item.tipologia) tipologieSet[item.tipologia.toLowerCase()] = item.tipologia;
+    if (item.colore) coloriSet[item.colore.toLowerCase()] = item.colore;
+    if (item.taglia) taglieSet[item.taglia.toLowerCase()] = item.taglia;
+  });
+
+  const byType = Object.keys(byTypeMap)
+    .map(function (k) { return byTypeMap[k]; })
+    .sort(function (a, b) {
+      return a.tipologia.localeCompare(b.tipologia, 'it', { sensitivity: 'base' });
+    });
+
+  const tipologie = Object.keys(tipologieSet)
+    .map(function (k) { return tipologieSet[k]; })
+    .sort(function (a, b) { return a.localeCompare(b, 'it', { sensitivity: 'base' }); });
+
+  const colori = Object.keys(coloriSet)
+    .map(function (k) { return coloriSet[k]; })
+    .sort(function (a, b) { return a.localeCompare(b, 'it', { sensitivity: 'base' }); });
+
+  const taglieMap = {};
+  CONFIG.DEFAULT_TAGLIE.forEach(function (t) { taglieMap[t.toLowerCase()] = t; });
+  Object.keys(taglieSet).forEach(function (k) { taglieMap[k] = taglieSet[k]; });
+  const taglie = Object.keys(taglieMap)
+    .map(function (k) { return taglieMap[k]; })
+    .sort(compareTaglie_);
+
+  return {
+    items: items,
+    summary: {
+      varianti: items.length,
+      tipologieCount: tipologie.length,
+      totalPieces: totalPieces,
+      totalValue: round2_(totalValue),
+      outOfStock: outOfStock,
+      lowStock: lowStock,
+      pricedVariants: pricedVariants,
+      lowStockThreshold: CONFIG.LOW_STOCK_THRESHOLD,
+      byType: byType
+    },
+    suggestions: {
+      tipologie: tipologie,
+      colori: colori,
+      taglie: taglie
+    }
+  };
+}
+
+function validateInventoryPayload_(payload) {
+  if (!payload || typeof payload !== 'object') {
+    throw new Error('Dati del capo non validi.');
+  }
+
+  const tipologia = String(payload.tipologia || '').trim();
+  if (!tipologia) throw new Error('Inserisci la tipologia del capo.');
+
+  const colore = String(payload.colore || '').trim();
+  if (!colore) throw new Error('Inserisci il colore del capo.');
+
+  const taglia = String(payload.taglia || '').trim();
+  if (!taglia) throw new Error('Inserisci la taglia del capo.');
+
+  const modeRaw = String(payload.mode || 'add').trim();
+  const mode = (modeRaw === 'add' || modeRaw === 'remove' || modeRaw === 'set') ? modeRaw : 'add';
+
+  const rawQty = String(payload.pezzi == null ? '' : payload.pezzi).trim();
+  if (!/^\d+$/.test(rawQty)) {
+    throw new Error('Inserisci un numero intero di pezzi valido (es. 5).');
+  }
+  const pezzi = parseInt(rawQty, 10);
+  if (mode === 'set' && pezzi < 0) {
+    throw new Error('La giacenza non può essere negativa.');
+  }
+  if ((mode === 'add' || mode === 'remove') && pezzi <= 0) {
+    throw new Error('Per carico o scarico inserisci almeno 1 pezzo.');
+  }
+
+  const rawVal = String(payload.valoreUnitario == null ? '' : payload.valoreUnitario).trim();
+  let valoreFornito = false;
+  let valoreUnitario = 0;
+  if (rawVal !== '') {
+    const parsed = parseAmount_(rawVal);
+    if (isNaN(parsed) || parsed < 0) {
+      throw new Error('Il valore unitario (€) non è valido (inserisci un numero ≥ 0 oppure lascia vuoto).');
+    }
+    valoreFornito = true;
+    valoreUnitario = round2_(parsed);
+  }
+
+  return {
+    tipologia: tipologia,
+    colore: colore,
+    taglia: taglia,
+    mode: mode,
+    pezzi: pezzi,
+    valoreFornito: valoreFornito,
+    valoreUnitario: valoreUnitario
+  };
+}
+
+function validateInventorySnapshot_(snap) {
+  if (!snap || typeof snap !== 'object') {
+    throw new Error('Dati originali del capo mancanti.');
+  }
+  const val = parseAmount_(snap.valoreUnitario);
+  return {
+    tipologia: String(snap.tipologia || '').trim(),
+    colore: String(snap.colore || '').trim(),
+    taglia: String(snap.taglia || '').trim(),
+    pezzi: parseIntQty_(snap.pezzi),
+    valoreUnitario: isNaN(val) || val < 0 ? 0 : round2_(val)
+  };
+}
+
+function findInventoryRowBySnapshot_(sheet, expectedRow, original) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return -1;
+
+  if (!isNaN(expectedRow) && expectedRow >= 2 && expectedRow <= lastRow) {
+    const vals = sheet.getRange(expectedRow, 1, 1, 5).getValues()[0];
+    if (inventorySnapshotsMatch_(normalizeInventoryRow_(vals), original)) {
+      return expectedRow;
+    }
+  }
+
+  const allVals = sheet.getRange(2, 1, lastRow - 1, 5).getValues();
+  for (let i = allVals.length - 1; i >= 0; i--) {
+    if (inventorySnapshotsMatch_(normalizeInventoryRow_(allVals[i]), original)) {
+      return i + 2;
+    }
+  }
+  return -1;
+}
+
+function normalizeInventoryRow_(vals) {
+  const valUnit = parseAmount_(vals[4]);
+  return {
+    tipologia: String(vals[0] || '').trim(),
+    colore: String(vals[1] || '').trim(),
+    taglia: String(vals[2] || '').trim(),
+    pezzi: parseIntQty_(vals[3]),
+    valoreUnitario: isNaN(valUnit) || valUnit < 0 ? 0 : round2_(valUnit)
+  };
+}
+
+function inventorySnapshotsMatch_(a, b) {
+  return (
+    a.tipologia === b.tipologia &&
+    a.colore === b.colore &&
+    a.taglia === b.taglia &&
+    a.pezzi === b.pezzi &&
+    Math.abs((Number(a.valoreUnitario) || 0) - (Number(b.valoreUnitario) || 0)) < 0.005
+  );
+}
+
+function buildSkuKey_(tipologia, colore, taglia) {
+  return [tipologia, colore, taglia]
+    .map(function (s) { return String(s || '').trim().toLowerCase(); })
+    .join('||');
+}
+
+function parseIntQty_(val) {
+  if (typeof val === 'number' && !isNaN(val)) {
+    return Math.max(0, Math.round(val));
+  }
+  const s = String(val || '').trim().replace(/\s/g, '');
+  if (!s) return 0;
+  const n = parseInt(s, 10);
+  return isNaN(n) || n < 0 ? 0 : n;
+}
+
+function compareTaglie_(a, b) {
+  const order = {
+    'xxxs': 1, 'xxs': 2, 'xs': 3, 's': 4, 'm': 5, 'l': 6,
+    'xl': 7, 'xxl': 8, '2xl': 8, 'xxxl': 9, '3xl': 9,
+    '4xl': 10, '5xl': 11, 'unica': 99, 'one size': 99, 'tu': 99
+  };
+  const ka = String(a || '').trim().toLowerCase();
+  const kb = String(b || '').trim().toLowerCase();
+  const oa = order[ka] || 50;
+  const ob = order[kb] || 50;
+  if (oa !== ob) return oa - ob;
+  const na = parseFloat(ka.replace(',', '.'));
+  const nb = parseFloat(kb.replace(',', '.'));
+  if (!isNaN(na) && !isNaN(nb) && na !== nb) return na - nb;
+  return String(a || '').localeCompare(String(b || ''), 'it', { sensitivity: 'base' });
+}
+
+function compareInventoryItems_(a, b) {
+  const ct = a.tipologia.localeCompare(b.tipologia, 'it', { sensitivity: 'base' });
+  if (ct !== 0) return ct;
+  const cc = a.colore.localeCompare(b.colore, 'it', { sensitivity: 'base' });
+  if (cc !== 0) return cc;
+  return compareTaglie_(a.taglia, b.taglia);
+}
+
+/* =============================================================================
+ * UTILITÀ CONDIVISE
+ * ========================================================================== */
+
 function isValidIsoDate_(str) {
   if (!str || !/^\d{4}-\d{2}-\d{2}$/.test(String(str).trim())) return false;
   const parts = String(str).trim().split('-').map(Number);
@@ -751,6 +1347,13 @@ function formatSheetDate_(val, tz) {
   const itaMatch = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
   if (itaMatch) return itaMatch[3] + '-' + itaMatch[2] + '-' + itaMatch[1];
   return '';
+}
+
+function formatSheetDateTime_(val, tz) {
+  if (val instanceof Date && !isNaN(val.getTime())) {
+    return Utilities.formatDate(val, tz, 'yyyy-MM-dd HH:mm');
+  }
+  return String(val || '').trim();
 }
 
 function parseAmount_(raw) {

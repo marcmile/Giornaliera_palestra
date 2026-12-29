@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Registro Cassa Palestra</title>
+  <title>Registro Cassa Rapido</title>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -17,9 +17,11 @@
       --primary-hover: #1d4ed8;
       --primary-soft: #eff6ff;
       --in: #059669;
+      --in-hover: #047857;
       --in-soft: #ecfdf5;
       --in-border: #a7f3d0;
       --out: #dc2626;
+      --out-hover: #b91c1c;
       --out-soft: #fef2f2;
       --out-border: #fecaca;
       --warn-bg: #fffbeb;
@@ -44,32 +46,24 @@
     }
 
     .app-shell {
-      max-width: 1240px;
+      max-width: 1180px;
       margin: 0 auto;
-      padding: 20px 18px 48px;
+      padding: 18px 16px 44px;
     }
 
-    /* Header */
     .topbar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
-      margin-bottom: 18px;
-    }
-
-    .brand {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
+      gap: 12px;
+      margin-bottom: 14px;
     }
 
     .brand-title {
-      font-size: 21px;
+      font-size: 20px;
       font-weight: 700;
       letter-spacing: -0.02em;
-      color: var(--text);
       margin: 0;
     }
 
@@ -78,14 +72,6 @@
       color: var(--text-muted);
     }
 
-    .topbar-actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-    }
-
-    /* Tabs */
     .tab-group {
       display: inline-flex;
       background: var(--surface);
@@ -106,20 +92,161 @@
       cursor: pointer;
       transition: background 0.15s, color 0.15s;
     }
-
     .tab-btn:hover { color: var(--text); }
+    .tab-btn.active { background: var(--primary); color: #ffffff; }
 
-    .tab-btn.active {
+    .loading-bar {
+      height: 3px;
+      width: 100%;
+      background: transparent;
+      overflow: hidden;
+      border-radius: 2px;
+      margin-bottom: 12px;
+    }
+    .loading-bar.active::after {
+      content: "";
+      display: block;
+      height: 100%;
+      width: 35%;
       background: var(--primary);
-      color: #ffffff;
+      animation: slide 0.9s infinite ease-in-out;
+    }
+    @keyframes slide {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(350%); }
     }
 
-    /* Buttons */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 15px 17px;
+      margin-bottom: 14px;
+    }
+
+    .quick-card {
+      border-left: 4px solid var(--in);
+      transition: border-color 0.15s ease;
+    }
+    .quick-card.is-out { border-left-color: var(--out); }
+
+    .quick-grid {
+      display: grid;
+      grid-template-columns: 148px minmax(170px, 1fr) minmax(210px, 1.35fr) 132px;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .quick-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .control-cluster {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .seg-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-right: 3px;
+    }
+
+    .chip-btn {
+      font-family: inherit;
+      font-size: 12.8px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .chip-btn:hover { color: var(--text); border-color: #94a3b8; }
+    .chip-btn.active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    .chip-btn.tipo-in.active {
+      background: var(--in-soft);
+      border-color: var(--in);
+      color: var(--in);
+    }
+    .chip-btn.tipo-out.active {
+      background: var(--out-soft);
+      border-color: var(--out);
+      color: var(--out);
+    }
+
+    .submit-cluster {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .kbd-hint {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field.span-2 { grid-column: span 2; }
+    .field label {
+      font-size: 11.8px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    input[type="date"],
+    input[type="text"],
+    select {
+      font-family: inherit;
+      font-size: 13.5px;
+      color: var(--text);
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      width: 100%;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
+      font-family: inherit;
       font-size: 13.5px;
       font-weight: 600;
       padding: 8px 14px;
@@ -128,108 +255,56 @@
       background: var(--surface);
       color: var(--text);
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: all 0.14s ease;
       white-space: nowrap;
     }
-
     .btn:hover:not(:disabled) { background: var(--surface-alt); border-color: #94a3b8; }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
-    .btn-primary {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: #ffffff;
-    }
-    .btn-primary:hover:not(:disabled) {
-      background: var(--primary-hover);
-      border-color: var(--primary-hover);
-    }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); }
 
-    .btn-danger {
-      background: var(--out);
-      border-color: var(--out);
-      color: #ffffff;
-    }
-    .btn-danger:hover:not(:disabled) { background: #b91c1c; border-color: #b91c1c; }
+    .btn-in { background: var(--in); border-color: var(--in); color: #ffffff; }
+    .btn-in:hover:not(:disabled) { background: var(--in-hover); border-color: var(--in-hover); }
 
-    .btn-sm { padding: 5px 10px; font-size: 12.5px; border-radius: 6px; }
+    .btn-out { background: var(--out); border-color: var(--out); color: #ffffff; }
+    .btn-out:hover:not(:disabled) { background: var(--out-hover); border-color: var(--out-hover); }
+
+    .btn-sm { padding: 6px 10px; font-size: 12.5px; border-radius: 6px; }
     .btn-icon { padding: 5px 8px; font-size: 12.5px; border-radius: 6px; }
-
-    /* Cards & Panels */
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      padding: 16px 18px;
-      margin-bottom: 16px;
-    }
 
     .date-toolbar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
+      padding: 11px 16px;
     }
-
     .date-nav {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
     }
+    .date-nav input[type="date"] { width: auto; padding: 5px 9px; font-size: 13px; }
+    .date-label { font-weight: 600; font-size: 12.5px; color: var(--text-muted); margin-right: 2px; }
 
-    .date-label {
-      font-weight: 600;
-      color: var(--text-muted);
-      font-size: 13px;
-      margin-right: 4px;
-    }
-
-    input[type="date"],
-    input[type="time"],
-    input[type="text"],
-    input[type="number"],
-    select,
-    textarea {
-      font-family: inherit;
-      font-size: 13.5px;
-      color: var(--text);
-      background: #ffffff;
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-sm);
-      padding: 7px 10px;
-      transition: border-color 0.15s, box-shadow 0.15s;
-    }
-
-    input:focus, select:focus, textarea:focus {
-      outline: none;
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
-    }
-
-    /* KPI grid */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 14px;
-      margin-bottom: 16px;
+      gap: 12px;
+      margin-bottom: 12px;
     }
-
     .kpi-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       box-shadow: var(--shadow);
-      padding: 16px 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
+      padding: 13px 16px;
       position: relative;
       overflow: hidden;
     }
-
     .kpi-card::before {
       content: "";
       position: absolute;
@@ -241,76 +316,62 @@
     .kpi-card.net::before { background: var(--primary); }
 
     .kpi-title {
-      font-size: 12.5px;
-      font-weight: 600;
+      font-size: 11.5px;
+      font-weight: 700;
       color: var(--text-muted);
       text-transform: uppercase;
       letter-spacing: 0.04em;
     }
-
     .kpi-value {
-      font-size: 26px;
+      font-size: 24px;
       font-weight: 700;
       letter-spacing: -0.02em;
       font-variant-numeric: tabular-nums;
+      margin-top: 2px;
     }
     .kpi-card.in .kpi-value { color: var(--in); }
     .kpi-card.out .kpi-value { color: var(--out); }
     .kpi-card.net .kpi-value.pos { color: var(--in); }
     .kpi-card.net .kpi-value.neg { color: var(--out); }
+    .kpi-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
 
-    .kpi-meta {
-      font-size: 12.5px;
-      color: var(--text-muted);
-    }
-
-    /* Method breakdown strip */
     .method-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 12px;
-      margin-bottom: 16px;
+      gap: 10px;
+      margin-bottom: 14px;
     }
-
     .method-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 12px 14px;
+      padding: 10px 13px;
       box-shadow: var(--shadow);
     }
-
     .method-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
-
-    .method-name {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text);
-    }
-
+    .method-name { font-size: 13px; font-weight: 700; }
     .method-count {
-      font-size: 11.5px;
+      font-size: 11px;
       color: var(--text-muted);
       background: var(--bg);
       padding: 2px 7px;
       border-radius: 999px;
     }
-
     .method-row {
       display: flex;
       justify-content: space-between;
-      font-size: 12.5px;
+      font-size: 12px;
       font-variant-numeric: tabular-nums;
       margin-top: 2px;
     }
     .method-row.saldo {
-      margin-top: 5px;
-      padding-top: 5px;
+      margin-top: 4px;
+      padding-top: 4px;
       border-top: 1px solid var(--border);
       font-weight: 700;
     }
@@ -319,45 +380,24 @@
     .txt-out { color: var(--out); }
     .txt-muted { color: var(--text-muted); }
 
-    /* Filters */
     .filters-grid {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 12px;
-      margin-bottom: 12px;
+      grid-template-columns: minmax(220px, 1.8fr) 150px 150px 140px 130px;
+      gap: 10px;
+      margin-bottom: 10px;
     }
-
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-
-    .field.span-2 { grid-column: span 2; }
-
-    .field label {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-muted);
-    }
-
     .quick-dates {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding-top: 8px;
+      padding-top: 10px;
       border-top: 1px solid var(--border);
     }
-
-    .quick-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
+    .quick-pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .pill-btn {
+      font-family: inherit;
       font-size: 12px;
       font-weight: 600;
       padding: 4px 10px;
@@ -369,35 +409,26 @@
     }
     .pill-btn:hover { background: var(--primary-soft); color: var(--primary); border-color: #93c5fd; }
 
-    /* Table */
     .table-header {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 12px;
+      gap: 8px;
+      margin-bottom: 10px;
     }
-
-    .table-title {
-      font-size: 15px;
-      font-weight: 700;
-      margin: 0;
-    }
-
+    .table-title { font-size: 15px; font-weight: 700; margin: 0; }
     .table-wrap {
       overflow-x: auto;
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
     }
-
     table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 760px;
+      min-width: 650px;
       background: var(--surface);
     }
-
     th {
       background: var(--surface-alt);
       color: var(--text-muted);
@@ -406,26 +437,20 @@
       text-transform: uppercase;
       letter-spacing: 0.04em;
       text-align: left;
-      padding: 10px 12px;
+      padding: 9px 12px;
       border-bottom: 1px solid var(--border);
       white-space: nowrap;
     }
-
     th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
     th.actions, td.actions { text-align: right; white-space: nowrap; }
-
     td {
-      padding: 11px 12px;
+      padding: 10px 12px;
       border-bottom: 1px solid var(--border);
-      vertical-align: top;
-      font-size: 13.2px;
+      vertical-align: middle;
+      font-size: 13.4px;
     }
-
     tbody tr:last-child td { border-bottom: none; }
     tbody tr:hover { background: #f8fafc; }
-
-    .cell-main { font-weight: 600; color: var(--text); }
-    .cell-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
 
     .badge {
       display: inline-flex;
@@ -436,25 +461,19 @@
       border-radius: 999px;
       white-space: nowrap;
     }
-
     .badge-in { background: var(--in-soft); color: var(--in); border: 1px solid var(--in-border); }
     .badge-out { background: var(--out-soft); color: var(--out); border: 1px solid var(--out-border); }
-    .badge-method {
-      background: #f1f5f9;
-      color: #334155;
-      border: 1px solid var(--border-strong);
-      font-weight: 600;
-    }
+    .badge-method { background: #f1f5f9; color: #334155; border: 1px solid var(--border-strong); font-weight: 600; }
 
     .amount-in { font-weight: 700; color: var(--in); white-space: nowrap; }
     .amount-out { font-weight: 700; color: var(--out); white-space: nowrap; }
 
     .empty-state {
       text-align: center;
-      padding: 38px 16px;
+      padding: 30px 16px;
       color: var(--text-muted);
+      font-size: 13.5px;
     }
-    .empty-state p { margin: 0 0 12px; font-size: 14px; }
 
     .notice {
       background: var(--warn-bg);
@@ -462,19 +481,17 @@
       color: var(--warn-text);
       border-radius: var(--radius-sm);
       padding: 9px 12px;
-      font-size: 12.8px;
-      margin-bottom: 12px;
+      font-size: 12.6px;
+      margin-bottom: 10px;
     }
 
-    /* Footer info */
     .admin-note {
       font-size: 12px;
       color: var(--text-muted);
       text-align: center;
-      margin-top: 12px;
+      margin-top: 10px;
     }
 
-    /* Modals */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -492,30 +509,26 @@
       border-radius: 14px;
       box-shadow: var(--shadow-lg);
       width: 100%;
-      max-width: 580px;
+      max-width: 500px;
       max-height: 92vh;
       overflow-y: auto;
-      display: flex;
-      flex-direction: column;
     }
-    .modal.modal-sm { max-width: 420px; }
+    .modal.modal-sm { max-width: 400px; }
 
     .modal-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 16px 20px;
+      padding: 14px 18px;
       border-bottom: 1px solid var(--border);
     }
-    .modal-head h2 { margin: 0; font-size: 17px; }
-
-    .modal-body { padding: 18px 20px; }
-
+    .modal-head h2 { margin: 0; font-size: 16px; }
+    .modal-body { padding: 16px 18px; }
     .modal-foot {
       display: flex;
       justify-content: flex-end;
-      gap: 10px;
-      padding: 14px 20px;
+      gap: 8px;
+      padding: 12px 18px;
       border-top: 1px solid var(--border);
       background: var(--surface-alt);
       border-radius: 0 0 14px 14px;
@@ -524,126 +537,137 @@
     .tipo-toggle {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 16px;
+      gap: 8px;
+      margin-bottom: 14px;
     }
-
     .tipo-option {
+      font-family: inherit;
       border: 2px solid var(--border);
-      border-radius: 10px;
-      padding: 10px;
-      font-size: 14px;
+      border-radius: 9px;
+      padding: 9px;
+      font-size: 13.5px;
       font-weight: 700;
       cursor: pointer;
       background: var(--surface);
       color: var(--text-muted);
-      transition: all 0.15s;
     }
-    .tipo-option.active-in {
-      border-color: var(--in);
-      background: var(--in-soft);
-      color: var(--in);
-    }
-    .tipo-option.active-out {
-      border-color: var(--out);
-      background: var(--out-soft);
-      color: var(--out);
-    }
+    .tipo-option.active-in { border-color: var(--in); background: var(--in-soft); color: var(--in); }
+    .tipo-option.active-out { border-color: var(--out); background: var(--out-soft); color: var(--out); }
 
     .form-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 12px;
+      gap: 10px;
     }
     .form-grid .span-2 { grid-column: span 2; }
 
-    /* Loading overlay & Toast */
-    .loading-bar {
-      height: 3px;
-      width: 100%;
-      background: transparent;
-      overflow: hidden;
-      border-radius: 2px;
-      margin-bottom: 12px;
-    }
-    .loading-bar.active::after {
-      content: "";
-      display: block;
-      height: 100%;
-      width: 35%;
-      background: var(--primary);
-      animation: slide 1s infinite ease-in-out;
-    }
-    @keyframes slide {
-      0% { transform: translateX(-100%); }
-      100% { transform: translateX(350%); }
-    }
-
     .toast-wrap {
       position: fixed;
-      bottom: 20px;
-      right: 20px;
+      bottom: 18px;
+      right: 18px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
       z-index: 2000;
     }
     .toast {
       background: #0f172a;
       color: #ffffff;
-      padding: 10px 16px;
+      padding: 9px 15px;
       border-radius: 9px;
-      font-size: 13.5px;
+      font-size: 13px;
       box-shadow: var(--shadow-lg);
       max-width: 340px;
-      animation: fadeUp 0.2s ease;
+      animation: fadeUp 0.18s ease;
     }
     .toast.success { background: #065f46; }
     .toast.error { background: #991b1b; }
     @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(8px); }
+      from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
     .hidden { display: none !important; }
 
-    /* Responsive */
-    @media (max-width: 900px) {
-      .kpi-grid { grid-template-columns: 1fr; }
-      .method-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    @media (max-width: 920px) {
+      .quick-grid { grid-template-columns: 1fr 1fr; }
       .filters-grid { grid-template-columns: 1fr 1fr; }
-      .filters-grid .field.span-2 { grid-column: span 2; }
+      .filters-grid .query-field { grid-column: span 2; }
+      .method-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
-    @media (max-width: 560px) {
+    @media (max-width: 600px) {
+      .quick-grid { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: 1fr; }
       .method-grid { grid-template-columns: 1fr; }
       .filters-grid { grid-template-columns: 1fr; }
-      .filters-grid .field.span-2 { grid-column: span 1; }
+      .filters-grid .query-field { grid-column: span 1; }
       .form-grid { grid-template-columns: 1fr; }
       .form-grid .span-2 { grid-column: span 1; }
+      .kbd-hint { display: none; }
     }
   </style>
 </head>
 <body>
   <div class="app-shell">
-    <!-- Topbar -->
     <header class="topbar">
-      <div class="brand">
-        <h1 class="brand-title" id="gymTitle">Registro Cassa Palestra</h1>
-        <span class="brand-sub">Vista giornaliera e ricerca storico movimenti</span>
+      <div>
+        <h1 class="brand-title" id="appTitle">Registro Cassa</h1>
+        <span class="brand-sub">Inserimento rapido giornaliero e ricerca storico</span>
       </div>
-      <div class="topbar-actions">
-        <div class="tab-group" role="tablist">
-          <button type="button" class="tab-btn active" id="tabDaily" role="tab" aria-selected="true">Vista Giornaliera</button>
-          <button type="button" class="tab-btn" id="tabHistory" role="tab" aria-selected="false">Ricerca Storico</button>
-        </div>
-        <button type="button" class="btn btn-primary" id="btnNew">+ Nuovo Movimento</button>
+      <div class="tab-group" role="tablist">
+        <button type="button" class="tab-btn active" id="tabDaily" role="tab" aria-selected="true">Giornaliero</button>
+        <button type="button" class="tab-btn" id="tabHistory" role="tab" aria-selected="false">Storico</button>
       </div>
     </header>
 
     <div class="loading-bar" id="loadingBar"></div>
 
+    <datalist id="dlNominativi"></datalist>
+    <datalist id="dlOggetti"></datalist>
+
     <!-- VISTA GIORNALIERA -->
     <section id="viewDaily">
+      <div class="card quick-card" id="quickCard">
+        <form id="quickForm" autocomplete="off">
+          <div class="quick-grid">
+            <div class="field">
+              <label for="qData">Data</label>
+              <input type="date" id="qData" required>
+            </div>
+            <div class="field">
+              <label for="qNominativo">Nominativo</label>
+              <input type="text" id="qNominativo" list="dlNominativi" placeholder="Es. Mario Rossi" required>
+            </div>
+            <div class="field">
+              <label for="qOggetto">Oggetto della transazione</label>
+              <input type="text" id="qOggetto" list="dlOggetti" placeholder="Es. Rinnovo abbonamento mensile" required>
+            </div>
+            <div class="field">
+              <label for="qImporto">Importo (&euro;)</label>
+              <input type="text" id="qImporto" inputmode="decimal" placeholder="0,00" required>
+            </div>
+          </div>
+
+          <div class="quick-controls">
+            <div class="control-cluster">
+              <div class="seg-group" id="quickMethodPills" aria-label="Modalità di pagamento">
+                <span class="seg-label">Modalità:</span>
+              </div>
+              <div class="seg-group" aria-label="Entrata o uscita">
+                <span class="seg-label">Tipo:</span>
+                <button type="button" class="chip-btn tipo-in active" id="qTipoIn">Entrata (+)</button>
+                <button type="button" class="chip-btn tipo-out" id="qTipoOut">Uscita (&minus;)</button>
+              </div>
+            </div>
+
+            <div class="submit-cluster">
+              <span class="kbd-hint">Alt+N per nuovo &middot; Invio per salvare</span>
+              <button type="submit" class="btn btn-in" id="btnQuickSave">+ Registra Entrata</button>
+            </div>
+          </div>
+        </form>
+      </div>
+
       <div class="card date-toolbar">
         <div class="date-nav">
           <span class="date-label">Giornata:</span>
@@ -660,19 +684,19 @@
 
       <div class="kpi-grid">
         <div class="kpi-card in">
-          <div class="kpi-title">Entrate del giorno</div>
+          <div class="kpi-title">Entrate</div>
           <div class="kpi-value" id="dailyIn">&euro; 0,00</div>
           <div class="kpi-meta" id="dailyDateText">-</div>
         </div>
         <div class="kpi-card out">
-          <div class="kpi-title">Uscite del giorno</div>
+          <div class="kpi-title">Uscite</div>
           <div class="kpi-value" id="dailyOut">&euro; 0,00</div>
-          <div class="kpi-meta">Pagamenti fornitori e spese</div>
+          <div class="kpi-meta">Spese e pagamenti</div>
         </div>
         <div class="kpi-card net">
-          <div class="kpi-title">Saldo netto giornaliero</div>
+          <div class="kpi-title">Saldo netto</div>
           <div class="kpi-value" id="dailyNet">&euro; 0,00</div>
-          <div class="kpi-meta" id="dailyCount">0 movimenti registrati</div>
+          <div class="kpi-meta" id="dailyCount">0 movimenti</div>
         </div>
       </div>
 
@@ -687,14 +711,14 @@
       </div>
     </section>
 
-    <!-- VISTA RICERCA STORICO -->
+    <!-- VISTA STORICO -->
     <section id="viewHistory" class="hidden">
       <div class="card">
         <form id="historyForm">
           <div class="filters-grid">
-            <div class="field span-2">
-              <label for="fQuery">Parola chiave (descrizione, soggetto, riferimento, note, ID)</label>
-              <input type="text" id="fQuery" placeholder="Es. Rossi, Enel, FAT-2026, competizione...">
+            <div class="field query-field">
+              <label for="fQuery">Cerca (nominativo, oggetto, modalità, data)</label>
+              <input type="text" id="fQuery" placeholder="Es. Rossi, abbonamento, Enel, 29/12...">
             </div>
             <div class="field">
               <label for="fDateFrom">Da data</label>
@@ -705,6 +729,12 @@
               <input type="date" id="fDateTo">
             </div>
             <div class="field">
+              <label for="fModalita">Modalità</label>
+              <select id="fModalita">
+                <option value="">Tutte</option>
+              </select>
+            </div>
+            <div class="field">
               <label for="fTipo">Tipo</label>
               <select id="fTipo">
                 <option value="">Tutti</option>
@@ -712,29 +742,11 @@
                 <option value="Uscita">Uscita</option>
               </select>
             </div>
-            <div class="field">
-              <label for="fCategoria">Categoria</label>
-              <select id="fCategoria">
-                <option value="">Tutte</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="fMetodo">Metodo di pagamento</label>
-              <select id="fMetodo">
-                <option value="">Tutti</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="fOperatore">Operatore</label>
-              <select id="fOperatore">
-                <option value="">Tutti</option>
-              </select>
-            </div>
           </div>
 
           <div class="quick-dates">
             <div class="quick-pills">
-              <span class="txt-muted" style="font-size:12px; align-self:center; margin-right:4px;">Periodo rapido:</span>
+              <span class="txt-muted" style="font-size:12px;">Periodo:</span>
               <button type="button" class="pill-btn" data-range="7d">Ultimi 7 giorni</button>
               <button type="button" class="pill-btn" data-range="thisMonth">Questo mese</button>
               <button type="button" class="pill-btn" data-range="lastMonth">Mese scorso</button>
@@ -743,7 +755,7 @@
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button type="button" class="btn btn-sm" id="btnResetFilters">Reimposta</button>
               <button type="button" class="btn btn-sm" id="btnExportHistory" disabled>Esporta CSV</button>
-              <button type="submit" class="btn btn-sm btn-primary" id="btnSearchHistory">Cerca nello storico</button>
+              <button type="submit" class="btn btn-sm btn-primary" id="btnSearchHistory">Cerca</button>
             </div>
           </div>
         </form>
@@ -752,17 +764,15 @@
       <div id="historySummaryWrap" class="hidden">
         <div class="kpi-grid">
           <div class="kpi-card in">
-            <div class="kpi-title">Entrate periodo filtrato</div>
+            <div class="kpi-title">Entrate filtrate</div>
             <div class="kpi-value" id="histIn">&euro; 0,00</div>
-            <div class="kpi-meta">Totale su tutti i record trovati</div>
           </div>
           <div class="kpi-card out">
-            <div class="kpi-title">Uscite periodo filtrato</div>
+            <div class="kpi-title">Uscite filtrate</div>
             <div class="kpi-value" id="histOut">&euro; 0,00</div>
-            <div class="kpi-meta">Totale su tutti i record trovati</div>
           </div>
           <div class="kpi-card net">
-            <div class="kpi-title">Saldo netto filtrato</div>
+            <div class="kpi-title">Saldo filtrato</div>
             <div class="kpi-value" id="histNet">&euro; 0,00</div>
             <div class="kpi-meta" id="histCount">0 movimenti trovati</div>
           </div>
@@ -771,86 +781,60 @@
 
       <div class="card">
         <div class="table-header">
-          <h2 class="table-title">Risultati ricerca</h2>
-          <span class="txt-muted" id="histTableBadge">Imposta un filtro e avvia la ricerca</span>
+          <h2 class="table-title">Risultati storico</h2>
+          <span class="txt-muted" id="histTableBadge">Imposta un filtro e clicca "Cerca"</span>
         </div>
         <div id="histTruncateNotice" class="notice hidden"></div>
         <div id="historyTableContainer">
-          <div class="empty-state">
-            <p>Questa vista interroga lo storico completo nel database solo su richiesta.</p>
-            <span class="txt-muted" style="font-size:12.5px;">Inserisci una parola chiave, un intervallo di date o un metodo di pagamento e premi "Cerca nello storico".</span>
-          </div>
+          <div class="empty-state">Inserisci un filtro o scegli un periodo rapido per consultare lo storico.</div>
         </div>
       </div>
     </section>
 
     <div class="admin-note">
-      Database completo e foglio <strong>Riepilogo_Mensile</strong> sono accessibili direttamente agli amministratori su Google Sheets.
+      Fogli <strong>Movimenti</strong> e <strong>Riepilogo_Mensile</strong> si aggiornano in tempo reale su Google Sheets.
     </div>
   </div>
 
-  <!-- MODAL NUOVO / MODIFICA MOVIMENTO -->
-  <div class="modal-backdrop" id="movementModal" aria-hidden="true">
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <!-- MODAL MODIFICA -->
+  <div class="modal-backdrop" id="editModal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editTitle">
       <div class="modal-head">
-        <h2 id="modalTitle">Nuovo movimento di cassa</h2>
-        <button type="button" class="btn btn-icon" id="btnCloseModal" aria-label="Chiudi">&times;</button>
+        <h2 id="editTitle">Modifica movimento</h2>
+        <button type="button" class="btn btn-icon" id="btnCloseEdit" aria-label="Chiudi">&times;</button>
       </div>
-      <form id="movementForm">
+      <form id="editForm" autocomplete="off">
         <div class="modal-body">
-          <input type="hidden" id="mId">
-
           <div class="tipo-toggle">
-            <button type="button" class="tipo-option active-in" id="toggleEntrata">Entrata (+)</button>
-            <button type="button" class="tipo-option" id="toggleUscita">Uscita (&minus;)</button>
+            <button type="button" class="tipo-option active-in" id="eTipoIn">Entrata (+)</button>
+            <button type="button" class="tipo-option" id="eTipoOut">Uscita (&minus;)</button>
           </div>
-
           <div class="form-grid">
             <div class="field">
-              <label for="mData">Data *</label>
-              <input type="date" id="mData" required>
+              <label for="eData">Data</label>
+              <input type="date" id="eData" required>
             </div>
             <div class="field">
-              <label for="mOra">Ora</label>
-              <input type="time" id="mOra">
-            </div>
-            <div class="field">
-              <label for="mCategoria">Categoria *</label>
-              <select id="mCategoria" required></select>
-            </div>
-            <div class="field">
-              <label for="mMetodo">Metodo di pagamento *</label>
-              <select id="mMetodo" required></select>
-            </div>
-            <div class="field">
-              <label for="mImporto">Importo (&euro;) *</label>
-              <input type="text" id="mImporto" inputmode="decimal" placeholder="Es. 65,00" required>
-            </div>
-            <div class="field">
-              <label for="mOperatore">Operatore</label>
-              <select id="mOperatore"></select>
+              <label for="eImporto">Importo (&euro;)</label>
+              <input type="text" id="eImporto" inputmode="decimal" required>
             </div>
             <div class="field span-2">
-              <label for="mDescrizione">Descrizione *</label>
-              <input type="text" id="mDescrizione" placeholder="Es. Rinnovo mensile sala pesi / Pagamento fornitore pulizie" required>
-            </div>
-            <div class="field">
-              <label for="mSoggetto">Cliente / Fornitore</label>
-              <input type="text" id="mSoggetto" placeholder="Nome cliente o ragione sociale">
-            </div>
-            <div class="field">
-              <label for="mRiferimento">Rif. / N&deg; Fattura / CRO</label>
-              <input type="text" id="mRiferimento" placeholder="Es. FAT-2026/230, POS-123, CRO...">
+              <label for="eNominativo">Nominativo</label>
+              <input type="text" id="eNominativo" list="dlNominativi" required>
             </div>
             <div class="field span-2">
-              <label for="mNote">Note aggiuntive</label>
-              <textarea id="mNote" rows="2" placeholder="Eventuali dettagli interni..."></textarea>
+              <label for="eOggetto">Oggetto della transazione</label>
+              <input type="text" id="eOggetto" list="dlOggetti" required>
+            </div>
+            <div class="field span-2">
+              <label for="eModalita">Modalità di pagamento</label>
+              <select id="eModalita" required></select>
             </div>
           </div>
         </div>
         <div class="modal-foot">
-          <button type="button" class="btn" id="btnCancelModal">Annulla</button>
-          <button type="submit" class="btn btn-primary" id="btnSaveMovement">Salva movimento</button>
+          <button type="button" class="btn" id="btnCancelEdit">Annulla</button>
+          <button type="submit" class="btn btn-primary" id="btnSaveEdit">Salva modifiche</button>
         </div>
       </form>
     </div>
@@ -864,12 +848,12 @@
         <button type="button" class="btn btn-icon" id="btnCloseDelete" aria-label="Chiudi">&times;</button>
       </div>
       <div class="modal-body">
-        <p style="margin-top:0;">Vuoi eliminare definitivamente il seguente movimento dal database?</p>
+        <p style="margin-top:0;">Vuoi eliminare definitivamente questo movimento?</p>
         <div id="deleteDetails" style="background:var(--surface-alt); border:1px solid var(--border); border-radius:8px; padding:10px 12px; font-size:13px;"></div>
       </div>
       <div class="modal-foot">
         <button type="button" class="btn" id="btnCancelDelete">Annulla</button>
-        <button type="button" class="btn btn-danger" id="btnConfirmDelete">Elimina</button>
+        <button type="button" class="btn btn-out" id="btnConfirmDelete">Elimina</button>
       </div>
     </div>
   </div>
@@ -882,22 +866,22 @@
 
       const state = {
         config: {
-          categorieEntrata: [],
-          categorieUscita: [],
+          nomeAttivita: 'La Mia Palestra',
           metodi: ['Contanti', 'Carta', 'Bonifico', 'Fattura'],
-          tipi: ['Entrata', 'Uscita'],
-          operatori: [],
-          nomePalestra: 'La Mia Palestra',
-          valuta: 'EUR'
+          tipi: ['Entrata', 'Uscita']
         },
         today: '',
         currentDate: '',
         currentTab: 'daily',
+        quickModalita: 'Contanti',
+        quickTipo: 'Entrata',
+        editTipo: 'Entrata',
+        editingItem: null,
+        deletingItem: null,
         dailyItems: [],
         historyItems: [],
         historySearched: false,
-        modalTipo: 'Entrata',
-        pendingDeleteId: null
+        suggestions: { nominativi: [], oggetti: [] }
       };
 
       const el = (id) => document.getElementById(id);
@@ -924,27 +908,21 @@
 
       function formatDateIt(iso) {
         if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || '-';
-        const [y, m, d] = iso.split('-');
-        return d + '/' + m + '/' + y;
-      }
-
-      function shiftIsoDate(iso, days) {
-        const [y, m, d] = iso.split('-').map(Number);
-        const dt = new Date(y, m - 1, d, 12, 0, 0);
-        dt.setDate(dt.getDate() + days);
-        return toIso(dt);
+        const parts = iso.split('-');
+        return parts[2] + '/' + parts[1] + '/' + parts[0];
       }
 
       function toIso(dt) {
-        const y = dt.getFullYear();
-        const m = String(dt.getMonth() + 1).padStart(2, '0');
-        const d = String(dt.getDate()).padStart(2, '0');
-        return y + '-' + m + '-' + d;
+        return dt.getFullYear() + '-' +
+          String(dt.getMonth() + 1).padStart(2, '0') + '-' +
+          String(dt.getDate()).padStart(2, '0');
       }
 
-      function currentTimeHHMM() {
-        const dt = new Date();
-        return String(dt.getHours()).padStart(2, '0') + ':' + String(dt.getMinutes()).padStart(2, '0');
+      function shiftIsoDate(iso, days) {
+        const parts = iso.split('-').map(Number);
+        const dt = new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0);
+        dt.setDate(dt.getDate() + days);
+        return toIso(dt);
       }
 
       function setLoading(on) {
@@ -958,15 +936,25 @@
         el('toastWrap').appendChild(div);
         setTimeout(() => {
           div.style.opacity = '0';
-          div.style.transition = 'opacity 0.25s';
-          setTimeout(() => div.remove(), 260);
-        }, 3200);
+          div.style.transition = 'opacity 0.22s';
+          setTimeout(() => div.remove(), 240);
+        }, 2800);
       }
 
       function handleServerError(err) {
         setLoading(false);
-        const message = (err && err.message) ? err.message : String(err || 'Errore imprevisto.');
-        toast(message, 'error');
+        toast((err && err.message) ? err.message : String(err || 'Errore imprevisto.'), 'error');
+      }
+
+      function snapshotOf(item) {
+        return {
+          data: item.data,
+          nominativo: item.nominativo,
+          oggetto: item.oggetto,
+          modalita: item.modalita,
+          tipo: item.tipo,
+          importo: item.importo
+        };
       }
 
       /* ---------------- INIT ---------------- */
@@ -979,98 +967,93 @@
             state.config = payload.config || state.config;
             state.today = payload.today;
             state.currentDate = payload.today;
+            state.quickModalita = state.config.metodi[0] || 'Contanti';
+            state.suggestions = payload.suggestions || { nominativi: [], oggetti: [] };
 
-            el('gymTitle').textContent = 'Registro Cassa · ' + state.config.nomePalestra;
+            el('appTitle').textContent = 'Registro Cassa · ' + state.config.nomeAttivita;
+            el('qData').value = state.currentDate;
             el('dailyDateInput').value = state.currentDate;
 
-            populateFilterSelects();
+            renderMethodControls();
+            renderSuggestions();
             renderDaily(payload.daily);
+            el('qNominativo').focus();
           })
           .withFailureHandler(handleServerError)
           .getInitialPayload();
       }
 
-      function populateFilterSelects() {
-        // Categorie filtro storico (raggruppate)
-        const fCat = el('fCategoria');
-        fCat.innerHTML = '<option value="">Tutte</option>';
-        if (state.config.categorieEntrata.length) {
-          const gIn = document.createElement('optgroup');
-          gIn.label = 'Entrate';
-          state.config.categorieEntrata.forEach((c) => {
-            const o = document.createElement('option');
-            o.value = c;
-            o.textContent = c;
-            gIn.appendChild(o);
+      function renderMethodControls() {
+        const wrap = el('quickMethodPills');
+        wrap.innerHTML = '<span class="seg-label">Modalità:</span>';
+        state.config.metodi.forEach((met) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'chip-btn' + (state.quickModalita === met ? ' active' : '');
+          btn.textContent = met;
+          btn.addEventListener('click', () => {
+            state.quickModalita = met;
+            wrap.querySelectorAll('.chip-btn').forEach((b) => {
+              b.classList.toggle('active', b.textContent === met);
+            });
           });
-          fCat.appendChild(gIn);
-        }
-        if (state.config.categorieUscita.length) {
-          const gOut = document.createElement('optgroup');
-          gOut.label = 'Uscite';
-          state.config.categorieUscita.forEach((c) => {
-            const o = document.createElement('option');
-            o.value = c;
-            o.textContent = c;
-            gOut.appendChild(o);
-          });
-          fCat.appendChild(gOut);
-        }
+          wrap.appendChild(btn);
+        });
 
-        // Metodi filtro & modal
-        const fMet = el('fMetodo');
-        fMet.innerHTML = '<option value="">Tutti</option>';
-        const mMet = el('mMetodo');
-        mMet.innerHTML = '';
+        const fMod = el('fModalita');
+        fMod.innerHTML = '<option value="">Tutte</option>';
+        const eMod = el('eModalita');
+        eMod.innerHTML = '';
         state.config.metodi.forEach((met) => {
           const o1 = document.createElement('option');
           o1.value = met;
           o1.textContent = met;
-          fMet.appendChild(o1);
+          fMod.appendChild(o1);
 
           const o2 = document.createElement('option');
           o2.value = met;
           o2.textContent = met;
-          mMet.appendChild(o2);
-        });
-
-        // Operatori filtro & modal
-        const fOp = el('fOperatore');
-        fOp.innerHTML = '<option value="">Tutti</option>';
-        const mOp = el('mOperatore');
-        mOp.innerHTML = '<option value="">- Nessuno -</option>';
-        state.config.operatori.forEach((op) => {
-          const o1 = document.createElement('option');
-          o1.value = op;
-          o1.textContent = op;
-          fOp.appendChild(o1);
-
-          const o2 = document.createElement('option');
-          o2.value = op;
-          o2.textContent = op;
-          mOp.appendChild(o2);
+          eMod.appendChild(o2);
         });
       }
 
-      function populateModalCategories(tipo, selectedValue) {
-        const select = el('mCategoria');
-        select.innerHTML = '';
-        const list = tipo === 'Entrata' ? state.config.categorieEntrata : state.config.categorieUscita;
-        list.forEach((cat) => {
-          const o = document.createElement('option');
-          o.value = cat;
-          o.textContent = cat;
-          select.appendChild(o);
-        });
-        if (selectedValue && list.indexOf(selectedValue) === -1) {
-          const extra = document.createElement('option');
-          extra.value = selectedValue;
-          extra.textContent = selectedValue;
-          select.appendChild(extra);
-        }
-        if (selectedValue) {
-          select.value = selectedValue;
-        }
+      function renderSuggestions() {
+        const dlN = el('dlNominativi');
+        dlN.innerHTML = state.suggestions.nominativi
+          .map((v) => '<option value="' + escapeHtml(v) + '"></option>')
+          .join('');
+        const dlO = el('dlOggetti');
+        dlO.innerHTML = state.suggestions.oggetti
+          .map((v) => '<option value="' + escapeHtml(v) + '"></option>')
+          .join('');
+      }
+
+      function pushSuggestion(list, val) {
+        const clean = String(val || '').trim();
+        if (!clean) return;
+        const lower = clean.toLowerCase();
+        const idx = list.findIndex((x) => x.toLowerCase() === lower);
+        if (idx !== -1) list.splice(idx, 1);
+        list.unshift(clean);
+        if (list.length > 150) list.pop();
+      }
+
+      function setQuickTipo(tipo) {
+        state.quickTipo = tipo;
+        const isIn = tipo === 'Entrata';
+        el('qTipoIn').classList.toggle('active', isIn);
+        el('qTipoOut').classList.toggle('active', !isIn);
+        el('quickCard').classList.toggle('is-out', !isIn);
+        const btn = el('btnQuickSave');
+        btn.className = 'btn ' + (isIn ? 'btn-in' : 'btn-out');
+        btn.textContent = isIn ? '+ Registra Entrata' : '− Registra Uscita';
+      }
+
+      function setEditTipo(tipo) {
+        state.editTipo = tipo;
+        const isIn = tipo === 'Entrata';
+        el('eTipoIn').className = 'tipo-option' + (isIn ? ' active-in' : '');
+        el('eTipoOut').className = 'tipo-option' + (!isIn ? ' active-out' : '');
       }
 
       /* ---------------- NAVIGATION ---------------- */
@@ -1089,6 +1072,7 @@
       function loadDaily(dateStr) {
         state.currentDate = dateStr;
         el('dailyDateInput').value = dateStr;
+        el('qData').value = dateStr;
         setLoading(true);
         google.script.run
           .withSuccessHandler(function (data) {
@@ -1102,9 +1086,11 @@
       function renderDaily(data) {
         if (!data) return;
         state.currentDate = data.date;
+        el('dailyDateInput').value = data.date;
+        el('qData').value = data.date;
         state.dailyItems = data.movements || [];
-        const s = data.summary || { entrate: 0, uscite: 0, saldo: 0, count: 0, byMethod: {} };
 
+        const s = data.summary || { entrate: 0, uscite: 0, saldo: 0, count: 0, byMethod: {} };
         el('dailyIn').textContent = fmtMoney(s.entrate);
         el('dailyOut').textContent = fmtMoney(s.uscite);
         const netEl = el('dailyNet');
@@ -1113,17 +1099,15 @@
         netEl.classList.toggle('neg', s.saldo < 0);
 
         el('dailyDateText').textContent = 'Data: ' + formatDateIt(data.date);
-        el('dailyCount').textContent = s.count + (s.count === 1 ? ' movimento registrato' : ' movimenti registrati');
+        el('dailyCount').textContent = s.count + (s.count === 1 ? ' movimento' : ' movimenti');
         el('dailyTableTitle').textContent = 'Movimenti del ' + formatDateIt(data.date);
         el('dailyTableBadge').textContent = s.count + (s.count === 1 ? ' riga' : ' righe');
 
-        // Method cards
-        const methodsContainer = el('dailyMethods');
         const methodKeys = state.config.metodi.slice();
         Object.keys(s.byMethod || {}).forEach((k) => {
-          if (methodKeys.indexOf(k) === -1 && (s.byMethod[k].count > 0)) methodKeys.push(k);
+          if (methodKeys.indexOf(k) === -1 && s.byMethod[k].count > 0) methodKeys.push(k);
         });
-        methodsContainer.innerHTML = methodKeys.map((met) => {
+        el('dailyMethods').innerHTML = methodKeys.map((met) => {
           const m = (s.byMethod && s.byMethod[met]) ? s.byMethod[met] : { entrate: 0, uscite: 0, saldo: 0, count: 0 };
           return (
             '<div class="method-card">' +
@@ -1138,21 +1122,54 @@
           );
         }).join('');
 
-        // Table
         const container = el('dailyTableContainer');
         if (!state.dailyItems.length) {
-          container.innerHTML =
-            '<div class="empty-state">' +
-              '<p>Nessun movimento registrato per il ' + escapeHtml(formatDateIt(data.date)) + '.</p>' +
-              '<button type="button" class="btn btn-primary btn-sm" id="btnEmptyAdd">+ Registra primo movimento</button>' +
-            '</div>';
-          const btnEmpty = el('btnEmptyAdd');
-          if (btnEmpty) btnEmpty.addEventListener('click', () => openNewModal(data.date));
+          container.innerHTML = '<div class="empty-state">Nessun movimento registrato per il ' + escapeHtml(formatDateIt(data.date)) + '.</div>';
           return;
         }
-
         container.innerHTML = buildTableHtml(state.dailyItems, false);
         bindRowActions(container, 'daily');
+      }
+
+      /* ---------------- QUICK SUBMIT ---------------- */
+      function submitQuickForm(e) {
+        e.preventDefault();
+        const payload = {
+          data: el('qData').value,
+          nominativo: el('qNominativo').value.trim(),
+          oggetto: el('qOggetto').value.trim(),
+          modalita: state.quickModalita,
+          tipo: state.quickTipo,
+          importo: el('qImporto').value.trim()
+        };
+
+        const btn = el('btnQuickSave');
+        btn.disabled = true;
+        setLoading(true);
+
+        google.script.run
+          .withSuccessHandler(function (res) {
+            btn.disabled = false;
+            setLoading(false);
+
+            pushSuggestion(state.suggestions.nominativi, payload.nominativo);
+            pushSuggestion(state.suggestions.oggetti, payload.oggetto);
+            renderSuggestions();
+
+            el('qNominativo').value = '';
+            el('qOggetto').value = '';
+            el('qImporto').value = '';
+            el('qNominativo').focus();
+
+            if (res.daily) renderDaily(res.daily);
+            if (state.historySearched) runHistorySearch();
+            toast(res.message || 'Movimento registrato.', 'success');
+          })
+          .withFailureHandler(function (err) {
+            btn.disabled = false;
+            handleServerError(err);
+          })
+          .addMovement(payload);
       }
 
       /* ---------------- HISTORY VIEW ---------------- */
@@ -1162,10 +1179,8 @@
           query: el('fQuery').value.trim(),
           dateFrom: el('fDateFrom').value,
           dateTo: el('fDateTo').value,
+          modalita: el('fModalita').value,
           tipo: el('fTipo').value,
-          categoria: el('fCategoria').value,
-          metodo: el('fMetodo').value,
-          operatore: el('fOperatore').value,
           limit: 200
         };
 
@@ -1188,7 +1203,7 @@
       function renderHistory(res) {
         if (!res) return;
         state.historyItems = res.movements || [];
-        const s = res.summary || { entrate: 0, uscite: 0, saldo: 0, count: 0 };
+        const s = res.summary || { entrate: 0, uscite: 0, saldo: 0 };
 
         el('historySummaryWrap').classList.remove('hidden');
         el('histIn').textContent = fmtMoney(s.entrate);
@@ -1204,21 +1219,16 @@
         const notice = el('histTruncateNotice');
         if (res.truncated) {
           notice.classList.remove('hidden');
-          notice.textContent = 'Mostrati i ' + res.displayLimit + ' movimenti più recenti su ' + res.totalMatches + ' corrispondenze. I totali sopra includono comunque tutti i ' + res.totalMatches + ' record. Affina i filtri per restringere l\'elenco.';
+          notice.textContent = 'Mostrati i ' + res.displayLimit + ' movimenti più recenti su ' + res.totalMatches + '. I totali sopra includono comunque tutti i risultati.';
         } else {
           notice.classList.add('hidden');
-          notice.textContent = '';
         }
 
         const container = el('historyTableContainer');
         if (!state.historyItems.length) {
-          container.innerHTML =
-            '<div class="empty-state">' +
-              '<p>Nessun movimento corrisponde ai filtri selezionati.</p>' +
-            '</div>';
+          container.innerHTML = '<div class="empty-state">Nessun movimento trovato per i filtri selezionati.</div>';
           return;
         }
-
         container.innerHTML = buildTableHtml(state.historyItems, true);
         bindRowActions(container, 'history');
       }
@@ -1227,26 +1237,22 @@
         el('fQuery').value = '';
         el('fDateFrom').value = '';
         el('fDateTo').value = '';
+        el('fModalita').value = '';
         el('fTipo').value = '';
-        el('fCategoria').value = '';
-        el('fMetodo').value = '';
-        el('fOperatore').value = '';
         state.historyItems = [];
         state.historySearched = false;
         el('historySummaryWrap').classList.add('hidden');
         el('histTruncateNotice').classList.add('hidden');
         el('btnExportHistory').disabled = true;
-        el('histTableBadge').textContent = 'Imposta un filtro e avvia la ricerca';
-        el('historyTableContainer').innerHTML =
-          '<div class="empty-state">' +
-            '<p>Filtri azzerati. Inserisci i criteri e premi "Cerca nello storico".</p>' +
-          '</div>';
+        el('histTableBadge').textContent = 'Imposta un filtro e clicca "Cerca"';
+        el('historyTableContainer').innerHTML = '<div class="empty-state">Filtri azzerati. Imposta i criteri e clicca "Cerca".</div>';
       }
 
       function applyQuickRange(rangeKey) {
         if (!state.today) return;
-        const [y, m, d] = state.today.split('-').map(Number);
-        const now = new Date(y, m - 1, d, 12, 0, 0);
+        const parts = state.today.split('-').map(Number);
+        const y = parts[0];
+        const m = parts[1];
         let from = '';
         let to = state.today;
 
@@ -1269,35 +1275,23 @@
 
       /* ---------------- SHARED TABLE ---------------- */
       function buildTableHtml(items, showDate) {
-        const rows = items.map((m) => {
+        const rows = items.map((m, idx) => {
           const isIn = m.tipo === 'Entrata';
           const badgeCls = isIn ? 'badge-in' : 'badge-out';
           const amtCls = isIn ? 'amount-in' : 'amount-out';
-          const sign = isIn ? '+' : '-';
-          const subParts = [];
-          if (m.soggetto) subParts.push(escapeHtml(m.soggetto));
-          if (m.note) subParts.push('Note: ' + escapeHtml(m.note));
-
-          const dateCell = showDate
-            ? '<td><div class="cell-main">' + escapeHtml(formatDateIt(m.data)) + '</div><div class="cell-sub">' + escapeHtml(m.ora || '-') + ' · ' + escapeHtml(m.id) + '</div></td>'
-            : '<td style="white-space:nowrap;"><strong>' + escapeHtml(m.ora || '-') + '</strong></td>';
+          const sign = isIn ? '+' : '−';
 
           return (
             '<tr>' +
-              dateCell +
+              (showDate ? '<td style="white-space:nowrap;"><strong>' + escapeHtml(formatDateIt(m.data)) + '</strong></td>' : '') +
+              '<td><strong>' + escapeHtml(m.nominativo) + '</strong></td>' +
+              '<td>' + escapeHtml(m.oggetto) + '</td>' +
+              '<td><span class="badge badge-method">' + escapeHtml(m.modalita) + '</span></td>' +
               '<td><span class="badge ' + badgeCls + '">' + escapeHtml(m.tipo) + '</span></td>' +
-              '<td>' + escapeHtml(m.categoria) + '</td>' +
-              '<td>' +
-                '<div class="cell-main">' + escapeHtml(m.descrizione) + '</div>' +
-                (subParts.length ? '<div class="cell-sub">' + subParts.join(' · ') + '</div>' : '') +
-              '</td>' +
-              '<td><span class="badge badge-method">' + escapeHtml(m.metodo) + '</span></td>' +
-              '<td class="txt-muted" style="font-size:12.5px;">' + escapeHtml(m.riferimento || '-') + '</td>' +
-              '<td class="txt-muted" style="font-size:12.5px;">' + escapeHtml(m.operatore || '-') + '</td>' +
               '<td class="num ' + amtCls + '">' + sign + ' ' + fmtMoney(m.importo) + '</td>' +
               '<td class="actions">' +
-                '<button type="button" class="btn btn-icon" data-action="edit" data-id="' + escapeHtml(m.id) + '" title="Modifica">&#9998;</button> ' +
-                '<button type="button" class="btn btn-icon" data-action="delete" data-id="' + escapeHtml(m.id) + '" title="Elimina" style="color:var(--out);">&#128465;</button>' +
+                '<button type="button" class="btn btn-icon" data-action="edit" data-idx="' + idx + '" title="Modifica">&#9998;</button> ' +
+                '<button type="button" class="btn btn-icon" data-action="delete" data-idx="' + idx + '" title="Elimina" style="color:var(--out);">&#128465;</button>' +
               '</td>' +
             '</tr>'
           );
@@ -1307,13 +1301,11 @@
           '<div class="table-wrap">' +
             '<table>' +
               '<thead><tr>' +
-                '<th>' + (showDate ? 'Data / ID' : 'Ora') + '</th>' +
+                (showDate ? '<th>Data</th>' : '') +
+                '<th>Nominativo</th>' +
+                '<th>Oggetto</th>' +
+                '<th>Modalità</th>' +
                 '<th>Tipo</th>' +
-                '<th>Categoria</th>' +
-                '<th>Descrizione / Soggetto</th>' +
-                '<th>Metodo</th>' +
-                '<th>Rif.</th>' +
-                '<th>Operatore</th>' +
                 '<th class="num">Importo</th>' +
                 '<th class="actions">Azioni</th>' +
               '</tr></thead>' +
@@ -1327,129 +1319,100 @@
         const list = source === 'daily' ? state.dailyItems : state.historyItems;
         container.querySelectorAll('button[data-action]').forEach((btn) => {
           btn.addEventListener('click', () => {
-            const id = btn.getAttribute('data-id');
-            const action = btn.getAttribute('data-action');
-            const item = list.find((x) => x.id === id);
+            const idx = parseInt(btn.getAttribute('data-idx'), 10);
+            const item = list[idx];
             if (!item) return;
-            if (action === 'edit') openEditModal(item);
-            if (action === 'delete') openDeleteModal(item);
+            if (btn.getAttribute('data-action') === 'edit') openEditModal(item);
+            if (btn.getAttribute('data-action') === 'delete') openDeleteModal(item);
           });
         });
       }
 
-      /* ---------------- MODAL CREATE / EDIT ---------------- */
-      function setModalTipo(tipo, selectedCat) {
-        state.modalTipo = tipo;
-        el('toggleEntrata').className = 'tipo-option' + (tipo === 'Entrata' ? ' active-in' : '');
-        el('toggleUscita').className = 'tipo-option' + (tipo === 'Uscita' ? ' active-out' : '');
-        populateModalCategories(tipo, selectedCat || '');
-      }
-
-      function openNewModal(defaultDate) {
-        el('modalTitle').textContent = 'Nuovo movimento di cassa';
-        el('mId').value = '';
-        el('mData').value = defaultDate || state.currentDate || state.today;
-        el('mOra').value = currentTimeHHMM();
-        setModalTipo('Entrata');
-        el('mMetodo').value = state.config.metodi[0] || 'Contanti';
-        el('mImporto').value = '';
-        el('mDescrizione').value = '';
-        el('mSoggetto').value = '';
-        el('mRiferimento').value = '';
-        el('mOperatore').value = state.config.operatori[0] || '';
-        el('mNote').value = '';
-        el('btnSaveMovement').textContent = 'Salva movimento';
-        el('movementModal').classList.add('open');
-        el('movementModal').setAttribute('aria-hidden', 'false');
-        setTimeout(() => el('mImporto').focus(), 40);
-      }
-
+      /* ---------------- EDIT MODAL ---------------- */
       function openEditModal(item) {
-        el('modalTitle').textContent = 'Modifica movimento ' + item.id;
-        el('mId').value = item.id;
-        el('mData').value = item.data;
-        el('mOra').value = item.ora || '';
-        setModalTipo(item.tipo === 'Uscita' ? 'Uscita' : 'Entrata', item.categoria);
-        el('mMetodo').value = item.metodo;
-        el('mImporto').value = String(item.importo).replace('.', ',');
-        el('mDescrizione').value = item.descrizione || '';
-        el('mSoggetto').value = item.soggetto || '';
-        el('mRiferimento').value = item.riferimento || '';
-        el('mOperatore').value = item.operatore || '';
-        el('mNote').value = item.note || '';
-        el('btnSaveMovement').textContent = 'Salva modifiche';
-        el('movementModal').classList.add('open');
-        el('movementModal').setAttribute('aria-hidden', 'false');
+        state.editingItem = item;
+        el('eData').value = item.data;
+        el('eNominativo').value = item.nominativo;
+        el('eOggetto').value = item.oggetto;
+        el('eModalita').value = item.modalita;
+        el('eImporto').value = String(item.importo).replace('.', ',');
+        setEditTipo(item.tipo === 'Uscita' ? 'Uscita' : 'Entrata');
+        el('editModal').classList.add('open');
+        el('editModal').setAttribute('aria-hidden', 'false');
+        setTimeout(() => el('eNominativo').focus(), 40);
       }
 
-      function closeMovementModal() {
-        el('movementModal').classList.remove('open');
-        el('movementModal').setAttribute('aria-hidden', 'true');
+      function closeEditModal() {
+        state.editingItem = null;
+        el('editModal').classList.remove('open');
+        el('editModal').setAttribute('aria-hidden', 'true');
       }
 
-      function submitMovementForm(e) {
+      function submitEditForm(e) {
         e.preventDefault();
-        const id = el('mId').value.trim();
+        if (!state.editingItem) return;
+
         const payload = {
-          id: id,
-          data: el('mData').value,
-          ora: el('mOra').value,
-          tipo: state.modalTipo,
-          categoria: el('mCategoria').value,
-          metodo: el('mMetodo').value,
-          importo: el('mImporto').value.trim(),
-          descrizione: el('mDescrizione').value.trim(),
-          soggetto: el('mSoggetto').value.trim(),
-          riferimento: el('mRiferimento').value.trim(),
-          operatore: el('mOperatore').value,
-          note: el('mNote').value.trim()
+          row: state.editingItem.row,
+          original: snapshotOf(state.editingItem),
+          viewDate: state.currentDate,
+          fromHistory: state.currentTab === 'history',
+          data: el('eData').value,
+          nominativo: el('eNominativo').value.trim(),
+          oggetto: el('eOggetto').value.trim(),
+          modalita: el('eModalita').value,
+          tipo: state.editTipo,
+          importo: el('eImporto').value.trim()
         };
 
-        const saveBtn = el('btnSaveMovement');
-        saveBtn.disabled = true;
+        const btn = el('btnSaveEdit');
+        btn.disabled = true;
         setLoading(true);
 
-        const runner = google.script.run
+        google.script.run
           .withSuccessHandler(function (res) {
-            saveBtn.disabled = false;
+            btn.disabled = false;
             setLoading(false);
-            closeMovementModal();
-            toast(res.message || 'Salvato!', 'success');
-            loadDaily(res.data || state.currentDate);
+            closeEditModal();
+            pushSuggestion(state.suggestions.nominativi, payload.nominativo);
+            pushSuggestion(state.suggestions.oggetti, payload.oggetto);
+            renderSuggestions();
+            if (res.daily) renderDaily(res.daily);
             if (state.historySearched) runHistorySearch();
+            toast(res.message || 'Movimento aggiornato.', 'success');
           })
           .withFailureHandler(function (err) {
-            saveBtn.disabled = false;
+            btn.disabled = false;
             handleServerError(err);
-          });
-
-        if (id) {
-          runner.updateMovement(payload);
-        } else {
-          runner.addMovement(payload);
-        }
+          })
+          .updateMovement(payload);
       }
 
-      /* ---------------- MODAL DELETE ---------------- */
+      /* ---------------- DELETE MODAL ---------------- */
       function openDeleteModal(item) {
-        state.pendingDeleteId = item.id;
+        state.deletingItem = item;
         el('deleteDetails').innerHTML =
-          '<strong>' + escapeHtml(item.id) + '</strong> · ' + escapeHtml(formatDateIt(item.data)) + '<br>' +
-          escapeHtml(item.tipo) + ' · ' + escapeHtml(item.categoria) + '<br>' +
-          escapeHtml(item.descrizione) + ' (<strong>' + fmtMoney(item.importo) + '</strong> · ' + escapeHtml(item.metodo) + ')';
+          '<strong>' + escapeHtml(formatDateIt(item.data)) + '</strong> &middot; ' + escapeHtml(item.tipo) + '<br>' +
+          '<strong>' + escapeHtml(item.nominativo) + '</strong> &mdash; ' + escapeHtml(item.oggetto) + '<br>' +
+          escapeHtml(item.modalita) + ' &middot; <strong>' + fmtMoney(item.importo) + '</strong>';
         el('deleteModal').classList.add('open');
         el('deleteModal').setAttribute('aria-hidden', 'false');
       }
 
       function closeDeleteModal() {
-        state.pendingDeleteId = null;
+        state.deletingItem = null;
         el('deleteModal').classList.remove('open');
         el('deleteModal').setAttribute('aria-hidden', 'true');
       }
 
       function confirmDelete() {
-        if (!state.pendingDeleteId) return;
-        const id = state.pendingDeleteId;
+        if (!state.deletingItem) return;
+        const payload = {
+          row: state.deletingItem.row,
+          original: snapshotOf(state.deletingItem),
+          viewDate: state.currentDate
+        };
+
         const btn = el('btnConfirmDelete');
         btn.disabled = true;
         setLoading(true);
@@ -1459,15 +1422,15 @@
             btn.disabled = false;
             setLoading(false);
             closeDeleteModal();
-            toast(res.message || 'Movimento eliminato.', 'success');
-            loadDaily(state.currentDate);
+            if (res.daily) renderDaily(res.daily);
             if (state.historySearched) runHistorySearch();
+            toast(res.message || 'Movimento eliminato.', 'success');
           })
           .withFailureHandler(function (err) {
             btn.disabled = false;
             handleServerError(err);
           })
-          .deleteMovement(id);
+          .deleteMovement(payload);
       }
 
       /* ---------------- CSV EXPORT ---------------- */
@@ -1476,17 +1439,13 @@
           toast('Nessun dato da esportare.', 'error');
           return;
         }
-        const headers = ['ID', 'Data', 'Ora', 'Tipo', 'Categoria', 'Descrizione', 'Soggetto', 'Metodo', 'Importo', 'Riferimento', 'Operatore', 'Note'];
-        const csvCell = (val) => {
-          const s = String(val == null ? '' : val).replace(/"/g, '""');
-          return '"' + s + '"';
-        };
+        const headers = ['Data', 'Nominativo', 'Oggetto', 'Modalità', 'Tipo', 'Importo'];
+        const csvCell = (val) => '"' + String(val == null ? '' : val).replace(/"/g, '""') + '"';
         const lines = [headers.map(csvCell).join(';')];
         items.forEach((m) => {
           lines.push([
-            m.id, m.data, m.ora, m.tipo, m.categoria, m.descrizione,
-            m.soggetto, m.metodo, String(m.importo).replace('.', ','),
-            m.riferimento, m.operatore, m.note
+            m.data, m.nominativo, m.oggetto, m.modalita, m.tipo,
+            String(m.importo).replace('.', ',')
           ].map(csvCell).join(';'));
         });
         const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
@@ -1504,7 +1463,10 @@
       function bindEvents() {
         el('tabDaily').addEventListener('click', () => switchTab('daily'));
         el('tabHistory').addEventListener('click', () => switchTab('history'));
-        el('btnNew').addEventListener('click', () => openNewModal(state.currentDate));
+
+        el('qTipoIn').addEventListener('click', () => setQuickTipo('Entrata'));
+        el('qTipoOut').addEventListener('click', () => setQuickTipo('Uscita'));
+        el('quickForm').addEventListener('submit', submitQuickForm);
 
         el('dailyDateInput').addEventListener('change', (e) => {
           if (e.target.value) loadDaily(e.target.value);
@@ -1517,36 +1479,37 @@
 
         el('historyForm').addEventListener('submit', runHistorySearch);
         el('btnResetFilters').addEventListener('click', resetFilters);
-        el('btnExportHistory').addEventListener('click', () => exportCsv(state.historyItems, 'cassa_storico_filtrato.csv'));
+        el('btnExportHistory').addEventListener('click', () => exportCsv(state.historyItems, 'cassa_storico.csv'));
         document.querySelectorAll('[data-range]').forEach((btn) => {
           btn.addEventListener('click', () => applyQuickRange(btn.getAttribute('data-range')));
         });
 
-        el('toggleEntrata').addEventListener('click', () => setModalTipo('Entrata'));
-        el('toggleUscita').addEventListener('click', () => setModalTipo('Uscita'));
-        el('btnCloseModal').addEventListener('click', closeMovementModal);
-        el('btnCancelModal').addEventListener('click', closeMovementModal);
-        el('movementForm').addEventListener('submit', submitMovementForm);
+        el('eTipoIn').addEventListener('click', () => setEditTipo('Entrata'));
+        el('eTipoOut').addEventListener('click', () => setEditTipo('Uscita'));
+        el('btnCloseEdit').addEventListener('click', closeEditModal);
+        el('btnCancelEdit').addEventListener('click', closeEditModal);
+        el('editForm').addEventListener('submit', submitEditForm);
 
         el('btnCloseDelete').addEventListener('click', closeDeleteModal);
         el('btnCancelDelete').addEventListener('click', closeDeleteModal);
         el('btnConfirmDelete').addEventListener('click', confirmDelete);
 
-        // Chiusura modal cliccando fuori o con ESC
-        el('movementModal').addEventListener('click', (e) => {
-          if (e.target === el('movementModal')) closeMovementModal();
+        el('editModal').addEventListener('click', (e) => {
+          if (e.target === el('editModal')) closeEditModal();
         });
         el('deleteModal').addEventListener('click', (e) => {
           if (e.target === el('deleteModal')) closeDeleteModal();
         });
+
         document.addEventListener('keydown', (e) => {
           if (e.key === 'Escape') {
-            closeMovementModal();
+            closeEditModal();
             closeDeleteModal();
           }
           if (e.altKey && (e.key === 'n' || e.key === 'N')) {
             e.preventDefault();
-            openNewModal(state.currentDate);
+            switchTab('daily');
+            el('qNominativo').focus();
           }
         });
       }
